@@ -1,0 +1,4 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_upsample.c:22:15:upsample_s	32	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_upsample.c:31:15:UpSample	32	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_upsample.c:64:15:upsample_build	32	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_upsample.c:88:15:upsample_run	64	static

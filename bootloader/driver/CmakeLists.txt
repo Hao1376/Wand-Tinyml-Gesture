@@ -1,0 +1,25 @@
+
+
+set(bootloader_driver_Src
+    ${CMAKE_CURRENT_SOURCE_DIR}/boot_flash.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/transport_uart.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/uart_printf.c
+)
+
+add_library(bootloader_driver STATIC
+    ${bootloader_driver_Src}
+)
+target_include_directories(bootloader_driver PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}
+
+)
+
+target_compile_options(bootloader_driver PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+target_link_libraries(bootloader_driver PUBLIC
+    boot_config
+    Hal_Config_Lib
+
+)

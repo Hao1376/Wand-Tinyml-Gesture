@@ -1,0 +1,4 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_lstm_cell.c:30:18:lstm_cell_s	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_lstm_cell.c:57:15:lstm_cell_free	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_lstm_cell.c:87:15:lstm_cell_q7_q15_build	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_lstm_cell.c:121:15:lstm_cell_q7_q15_run	120	static

@@ -1,0 +1,27 @@
+get_property(Hal_Board_Config GLOBAL PROPERTY Hal_Board_Config_File)
+# os/rtos — FreeRTOS 静态库
+file(GLOB_RECURSE RTOS_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/*.c
+)
+
+add_library(os_rtos_lib STATIC ${RTOS_SRCS})
+
+target_compile_options(os_rtos_lib PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+target_compile_definitions(os_rtos_lib PRIVATE
+    ${COMMON_COMPILE_DEFINITIONS}
+    # FreeRTOS 必需的定义
+    ARM_CM4F
+    configUSE_BACKWARD_COMPATIBILITY=0
+    configENABLE_BACKWARD_COMPATIBILITY=0
+)
+
+target_include_directories(os_rtos_lib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
+    ${Hal_Board_Config}
+)

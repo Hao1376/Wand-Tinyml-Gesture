@@ -1,0 +1,29 @@
+set(Hal_Config_Src
+    ${CMAKE_CURRENT_SOURCE_DIR}/Src/dma.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_msp.c
+    # stm32f4xx_it.c 不放库里：中断处理函数需要覆盖启动文件的弱别名
+    # 由 bootloader 可执行目标直接编译，确保强符号优先链接
+    #${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_it.c
+    # syscalls.c 不放库里：静态库符号扫描顺序问题会导致 _sbrk/_write 找不到
+    #${CMAKE_CURRENT_SOURCE_DIR}/Src/syscalls.c
+    #${CMAKE_CURRENT_SOURCE_DIR}/Src/sysmem.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Src/system_stm32f4xx.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Src/usart.c
+)
+
+add_library(Hal_Config_Lib STATIC
+    ${Hal_Config_Src}
+)
+
+target_include_directories(Hal_Config_Lib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/Inc
+
+)
+
+target_compile_options(Hal_Config_Lib PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+target_link_libraries(Hal_Config_Lib PUBLIC
+    Hal_Lib
+)

@@ -1,0 +1,88 @@
+CompileFlags:
+  Add:
+    # ---- 目标架构 ----
+    - "-target"
+    - "armv7em-none-eabihf"
+    - "-mcpu=cortex-m4"
+    - "-mfpu=fpv4-sp-d16"
+    - "-mfloat-abi=hard"
+    - "-mthumb"
+
+    # ---- 公共宏定义 ----
+    - "-DUSE_HAL_DRIVER"
+    - "-DSTM32F407xx"
+
+    # ==================== HAL 库 ====================
+    - "-IC:/Users/shark/Desktop/Project/Driver/Hal/Inc"
+    - "-IC:/Users/shark/Desktop/Project/Driver/Hal/Inc/Legacy"
+
+    # ==================== CMSIS ====================
+    - "-IC:/Users/shark/Desktop/Project/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include"
+    - "-IC:/Users/shark/Desktop/Project/Driver/Hal/CMSIS/Include"
+
+    # ==================== CMSIS-DSP ====================
+    - "-IC:/Users/shark/Desktop/Project/Driver/CMSIS-DSP/Include"
+    - "-IC:/Users/shark/Desktop/Project/Driver/CMSIS-DSP/PrivateInclude"
+
+    # ==================== Bootloader ====================
+    - "-IC:/Users/shark/Desktop/Project/bootloader/board_config"
+    - "-IC:/Users/shark/Desktop/Project/bootloader/Boot_config/inc"
+    - "-IC:/Users/shark/Desktop/Project/bootloader/Core/inc"
+    - "-IC:/Users/shark/Desktop/Project/bootloader/driver"
+    - "-IC:/Users/shark/Desktop/Project/bootloader/Hal_Config/Inc"
+
+    # ==================== App (wand) — 重构后的结构 ====================
+
+    # -- 板级配置 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/board_config"
+
+    # -- HAL_Core (CubeMX) --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/Hal_Core/Inc"
+
+    # -- BSP 板级驱动 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/inc"
+    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src"   # 可选：让clangd索引src
+
+    # -- Platform 平台抽象层 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/Platform/inc"
+    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/Platform/src"  # 可选
+
+    # -- Device 外设驱动 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/mpu6050/inc" # ← 修正: drivce → device
+    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/mpu6050/src"  # 可选
+    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/SPI"          # 预留，当前为空
+
+    # -- Algorithm 算法层 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/algorithm/inc"
+    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/algorithm/src"       # 可选
+
+    # -- AI / ML 模型层 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/AI_process/inc"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/inc"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/inc/layers"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/port"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nom/src" # ← 新增: nnom .c 源码
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core" # ← 新增
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/backends" # ← 新增
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers" # ← 新增
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/weights"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/weights/baocun"
+
+    # -- Service 服务层 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/service/inc"
+    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/service/src"         # 可选
+
+    # -- Task 任务层 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/Task/inc"
+    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/Task/src"            # 可选
+
+    # ==================== FreeRTOS ====================
+    - "-IC:/Users/shark/Desktop/Project/os/rtos/include"
+
+    # ==================== ARM GCC newlib-nano ====================
+    - "-isystem"
+    - "C:/Program Files (x86)/GNU Arm Embedded Toolchain/10 2021.10/arm-none-eabi/include"
+
+Index:
+  Background: Build
+#如果以后加了新的模块或者新目录，只需要在 .clangd 的 CompileFlags.Add 里加一行 -I 路径就行了。

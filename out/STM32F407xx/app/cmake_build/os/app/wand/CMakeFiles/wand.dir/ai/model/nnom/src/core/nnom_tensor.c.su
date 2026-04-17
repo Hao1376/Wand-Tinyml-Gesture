@@ -1,0 +1,12 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:22:8:tensor_size	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:33:8:tensor_size_byte	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:39:8:tensor_get_num_channel	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:53:16:new_tensor	40	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:85:6:delete_tensor	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:93:16:tensor_set_attr_v	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:111:16:tensor_set_attr	32	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:137:16:tensor_cpy_attr	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:162:6:tensor_hwc2chw_q7	40	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:183:6:tensor_chw2hwc_q7	48	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:210:6:hwc2chw_q7	40	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core/nnom_tensor.c:228:6:chw2hwc_q7	48	static

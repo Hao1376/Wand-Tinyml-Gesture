@@ -1,0 +1,4 @@
+C:/Users/shark/Desktop/Project/Driver/Hal/CMSIS/Include/core_cm4.h:1938:34:__NVIC_SystemReset	4	static
+C:/Users/shark/Desktop/Project/os/app/wand/service/src/ota_trigger.c:12:6:Boot_Trigger_EnterBootloader	8	static
+C:/Users/shark/Desktop/Project/os/app/wand/service/src/ota_trigger.c:29:6:App_UART_CheckBootTrigger	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/service/src/ota_trigger.c:47:6:App_UART_BootTrigger_Init	8	static

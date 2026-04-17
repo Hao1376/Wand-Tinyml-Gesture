@@ -1,0 +1,48 @@
+#此处为核心编译文件，包含了bootloader的所有模块和链接设置
+add_definitions(-DNONE_VALUE_MACRO)
+#子文件
+add_subdirectory(Boot_config)
+add_subdirectory(Hal_Config)
+add_subdirectory(driver)
+add_subdirectory(Core)
+
+#
+add_executable(bootloader
+    ${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/startup/startup_stm32f407xx.s
+    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Config/Src/syscalls.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Config/Src/stm32f4xx_it.c  # 中断处理直接编进 elf，确保符号覆盖
+)
+
+# 当可执行文件只包含 ASM 源代码时，CMake 可能会选择错误的链接器 。强制使用 C 链接器 (arm-none-eabi-gcc)，以便正确链接可执行文件，此处设置链接器语言为 C。
+set_target_properties(bootloader PROPERTIES LINKER_LANGUAGE C)
+
+# 下面的编译选项、链接选项和链接库是针对 bootloader 目标的。每个 target_XXX 命令都只影响 bootloader，而不会影响其他目标（如 app）。
+target_compile_options(bootloader PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+target_compile_definitions(bootloader PRIVATE
+    ${COMMON_COMPILE_DEFINITIONS}
+    
+)
+target_link_libraries(bootloader PRIVATE
+    Hal_Config_Lib
+    Hal_Lib
+    boot_config
+    bootloader_driver
+    bootloader_Core
+
+)
+
+# --specs=nano.specs 已经在 CMAKE_EXE_LINKER_FLAGS 中 (由工具链注入)。
+# 不要在这里再次添加，否则链接器会报错: "attempt to rename spec 'nano_link'"。
+target_link_options(bootloader PRIVATE
+    -T${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/linker/f407_bootloader.ld
+    -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/bootloader.map
+
+)
+
+add_custom_command(TARGET bootloader POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:bootloader> bootloader.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:bootloader>
+)

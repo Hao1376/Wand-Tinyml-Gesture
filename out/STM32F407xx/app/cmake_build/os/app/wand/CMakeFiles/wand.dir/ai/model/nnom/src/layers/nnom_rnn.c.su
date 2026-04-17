@@ -1,0 +1,4 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_rnn.c:27:15:rnn_s	40	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_rnn.c:72:15:rnn_free	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_rnn.c:85:15:rnn_build	32	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_rnn.c:135:15:rnn_run	56	static

@@ -1,0 +1,32 @@
+
+
+set(bootloader_Core_Src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/boot_jump.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/bootloader_main.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ota_app.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ota_core.c
+)
+
+add_library(bootloader_Core STATIC
+    ${bootloader_Core_Src}
+)
+
+
+target_include_directories(bootloader_Core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+)
+
+
+target_compile_options(bootloader_Core PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+target_compile_definitions(bootloader_Core PRIVATE
+    ${COMMON_COMPILE_DEFINITIONS}
+)
+
+target_link_libraries(bootloader_Core PUBLIC
+    boot_config
+    bootloader_driver
+    Hal_Config_Lib
+)

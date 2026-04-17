@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.16)
+
+# cmake/ 目录里存放工具链和板级配置，统一用 build/cmake/
+set(BUILD_CMAKE_DIR ${CMAKE_SOURCE_DIR}/tool)
+
+# 工具链必须在 project() 之前 include
+include(${BUILD_CMAKE_DIR}/cmake/arm-none-eabi-toolchain.cmake)
+include(${BUILD_CMAKE_DIR}/cmake/board_select_config.cmake)
+include(${BUILD_CMAKE_DIR}/cmake/compile.cmake)
+
+project(Firmware C ASM CXX)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# HAL 驱动库：bootloader 和 app 都需要
+if("${COMPILE_OPTION}" STREQUAL "bootloader")
+    set(Hal_Board_Config_DIR ${CMAKE_SOURCE_DIR}/bootloader/board_config)
+elseif("${COMPILE_OPTION}" STREQUAL "app")
+    set(Hal_Board_Config_DIR ${CMAKE_SOURCE_DIR}/os/app/wand/board_config)
+endif()
+    set_property(GLOBAL PROPERTY Hal_Board_Config_File "${Hal_Board_Config_DIR}")
+
+add_subdirectory(Driver)
+# bootloader 不需要 OS/RTOS
+if("${COMPILE_OPTION}" STREQUAL "bootloader")
+    add_subdirectory(bootloader)
+endif()
+
+# app 需要 OS + RTOS
+if("${COMPILE_OPTION}" STREQUAL "app")
+    add_subdirectory(os)
+endif()

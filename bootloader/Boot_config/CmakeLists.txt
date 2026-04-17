@@ -1,0 +1,22 @@
+
+set(boot_config_src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/comm.c
+
+)
+
+add_library(boot_config STATIC
+    ${boot_config_src}
+)
+target_include_directories(boot_config PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+
+)
+
+
+target_compile_options(boot_config PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+target_link_libraries(boot_config PUBLIC
+    Hal_Lib
+)

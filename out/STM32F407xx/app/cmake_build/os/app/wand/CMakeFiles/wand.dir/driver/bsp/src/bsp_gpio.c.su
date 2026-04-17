@@ -1,0 +1,5 @@
+C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_gpio.c:15:13:BSP_To_HAL_Config	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_gpio.c:65:6:BSP_GPIO_Init	64	static
+C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_gpio.c:107:18:BSP_GPIO_Read	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_gpio.c:111:6:BSP_GPIO_Write	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_gpio.c:117:6:BSP_GPIO_Toggle	16	static

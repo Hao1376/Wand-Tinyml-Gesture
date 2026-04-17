@@ -1,0 +1,15 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/cmake_install.cmake",
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/Driver/cmake_install.cmake",
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/Driver/Hal/cmake_install.cmake",
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/Driver/CMSIS-DSP/cmake_install.cmake",
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/Driver/CMSIS-DSP/Source/cmake_install.cmake",
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/os/cmake_install.cmake",
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/os/app/cmake_install.cmake",
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/os/app/wand/cmake_install.cmake",
+		"C:/Users/shark/Desktop/Project/out/STM32F407xx/app/cmake_build/os/rtos/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

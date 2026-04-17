@@ -1,0 +1,18 @@
+{
+  "Board info": {
+    "stm32": [
+      {
+        "project board name": "F407",
+        "BOARD_NAME": "STM32F407xx",
+        "ARM": "cortex-m4",
+        "name": "F407",
+        "ap board name": "STM32F407xx",
+        "bootloader board name": "STM32F407xx",
+        "Comments": "STM32F407 Board",
+        "security": "NSEC",
+        "FLASH_SIZE": "524288",
+        "SRAM_SIZE": "131072"
+      }
+    ]
+  }
+}

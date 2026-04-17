@@ -1,0 +1,5 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_dense.c:27:15:dense_s	40	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_dense.c:72:15:Dense	48	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_dense.c:138:15:dense_build	48	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_dense.c:177:15:dense_free	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_dense.c:190:15:dense_run	72	static

@@ -1,0 +1,5 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/weights/weights.h:206:22:nnom_model_create	56	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/AI_process/src/nnom_process.c:29:6:nnom_Init	8	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/AI_process/src/nnom_process.c:45:15:quantize	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/AI_process/src/nnom_process.c:64:13:model_feed_data	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/AI_process/src/nnom_process.c:75:8:model_get_output	16	static

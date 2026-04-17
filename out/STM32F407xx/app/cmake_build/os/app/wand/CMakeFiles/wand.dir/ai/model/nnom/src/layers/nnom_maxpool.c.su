@@ -1,0 +1,4 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_maxpool.c:27:15:maxpool_s	64	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_maxpool.c:50:15:MaxPool	56	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_maxpool.c:101:15:maxpool_build	32	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_maxpool.c:134:15:maxpool_run	80	static

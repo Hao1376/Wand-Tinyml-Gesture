@@ -1,0 +1,184 @@
+# =============================================================================
+# wand — 智能魔杖应用层 (Wand Application)
+# =============================================================================
+# 基于平台: STM32F407 + FreeRTOS + NNoM (轻量级神经网络推理框架)
+# 输出产物: app.elf / app.bin / app.map
+# =============================================================================
+
+cmake_minimum_required(VERSION 3.16)
+
+# ── 1. HAL 核心层 (STM32 启动、中断、HAL MSP、系统初始化) ──────────────────
+file(GLOB_RECURSE HAL_CORE_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Core/Src/*.c
+)
+
+# ── 2. 任务层 (FreeRTOS 应用任务) ────────────────────────────────────────────
+file(GLOB_RECURSE TASK_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/Task/src/*.c
+)
+
+# ── 3. 设备驱动层 (BSP 平台抽象 + 外设驱动) ────────────────────────────────
+file(GLOB_RECURSE DRIVER_BSP_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/driver/bsp/src/*.c
+)
+file(GLOB_RECURSE DRIVER_PLATFORM_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/driver/Platform/src/*.c
+)
+
+# ── 4. 设备模型层 (MPU6050 驱动) ───────────────────────────────────────────
+file(GLOB_RECURSE DEVICE_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/device/mpu6050/src/*.c
+)
+
+# ── 5. 算法层 (IMU 姿态融合算法) ────────────────────────────────────────────
+file(GLOB_RECURSE ALGORITHM_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/src/*.c
+)
+
+# ── 6. 服务层 (日志、OTA 触发等公共服务) ────────────────────────────────────
+file(GLOB_RECURSE SERVICE_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/service/src/*.c
+)
+
+# ── 7. AI 引擎层 (NNoM 神经网络框架) ────────────────────────────────────────
+file(GLOB_RECURSE AI_PROCESS_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/AI_process/src/*.c
+)
+file(GLOB_RECURSE AI_NNOM_CORE_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/core/*.c
+)
+file(GLOB_RECURSE AI_NNOM_BACKENDS_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/backends/*.c
+)
+file(GLOB_RECURSE AI_NNOM_LAYERS_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/layers/*.c
+)
+
+# 使用 q15 定点后端时，排除 nnom_local.c (浮点版本)
+list(FILTER AI_NNOM_BACKENDS_SRCS EXCLUDE REGEX ".*nnom_local\\.c$[^q]")
+
+# ── 8. AI 权重数据 ────────────────────────────────────────────────────────────
+file(GLOB_RECURSE AI_WEIGHTS_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/weights/*.c
+)
+
+# ── 合并所有源文件 ─────────────────────────────────────────────────────────────
+set(WAND_ALL_SRCS
+    ${HAL_CORE_SRCS}
+    ${TASK_SRCS}
+    ${DRIVER_BSP_SRCS}
+    ${DRIVER_PLATFORM_SRCS}
+    ${DEVICE_SRCS}
+    ${ALGORITHM_SRCS}
+    ${SERVICE_SRCS}
+    ${AI_PROCESS_SRCS}
+    ${AI_NNOM_CORE_SRCS}
+    ${AI_NNOM_BACKENDS_SRCS}
+    ${AI_NNOM_LAYERS_SRCS}
+    ${AI_WEIGHTS_SRCS}
+)
+
+# ════════════════════════════════════════════════════════════════════════════════
+# ── 可执行目标 (输出 elf → bin + map) ────────────────────────────────────────
+# ════════════════════════════════════════════════════════════════════════════════
+add_executable(wand
+    # 汇编启动文件 (必须放在最前面, 作为入口)
+    ${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/stratup/startup_stm32f407xx.s
+    # 所有 C 源文件
+    ${WAND_ALL_SRCS}
+)
+
+# 强制使用 C 链接器 (因为启动文件是汇编, CMake 可能误判为 C++/ASM)
+set_target_properties(wand PROPERTIES LINKER_LANGUAGE C)
+
+# ── 头文件包含路径 ─────────────────────────────────────────────────────────────
+target_include_directories(wand PRIVATE
+    # --- HAL Core ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Core/Inc
+
+    # --- 板级配置 (FreeRTOSConfig.h, hal_conf.h 等) ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/board_config
+
+    # --- 任务层 ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/Task/inc
+
+    # --- 驱动层: BSP ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/driver/bsp/inc
+
+    # --- 驱动层: 平台抽象 ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/driver/Platform/inc
+
+    # --- 设备层: MPU6050 ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/device/mpu6050/inc
+
+    # --- 算法层 ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/inc
+
+    # --- 服务层 ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/service/inc
+
+    # --- AI: NNoM 核心 ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/inc/layers
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/port
+    #${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/core
+    #${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/backends
+   # ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/layers
+
+    # --- AI: 推理处理 ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/AI_process/inc
+
+    # --- AI: 权重数据头文件 (ota_data.h, weights.h 等) ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/weights
+    ${CMAKE_CURRENT_SOURCE_DIR}/ai/weights/baocun
+
+    # --- 上层 HAL / CMSIS (从项目根目录引用) ---
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc/Legacy
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+
+    # --- CMSIS-DSP (arm_math.h) ---
+    ${CMAKE_SOURCE_DIR}/Driver/CMSIS-DSP/Include
+
+    # --- FreeRTOS ---
+    ${CMAKE_SOURCE_DIR}/os/rtos/include
+)
+
+# ── 编译宏定义 ─────────────────────────────────────────────────────────────────
+target_compile_definitions(wand PRIVATE
+    ${COMMON_COMPILE_DEFINITIONS}
+    USE_STDPERIPH_DRIVER
+    STM32F407xx
+)
+
+# ── 编译选项 ───────────────────────────────────────────────────────────────────
+target_compile_options(wand PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+# ── 链接依赖库 ────────────────────────────────────────────────────────────────
+target_link_libraries(wand PRIVATE
+    Hal_Lib          # STM32 HAL 驱动库
+    os_rtos_lib      # FreeRTOS 库
+    CMSISDSP         # CMSIS-DSP 数学库 (EKF / NNOM 需要)
+    m                # 数学库 (数学函数链接)
+)
+
+# ── 链接选项 (链接脚本 + Map 文件) ────────────────────────────────────────────
+# --specs=nano.specs 通常已在全局 CMAKE_EXE_LINKER_FLAGS 中注入, 此处不重复
+target_link_options(wand PRIVATE
+    --specs=nosys.specs       # 使用 newlib-nano 的 nosys 规格 (无系统调用桩)
+    -u _printf_float          # 未定义也保留 printf 浮点支持
+    -T${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/linker/STM32F407XX_FLASH.ld   # 链接脚本
+    -Wl,-Map=${CMAKE_BINARY_DIR}/wand.map   # 输出 Map 文件 (用于分析内存布局)
+    -Wl,--allow-multiple-definition          # ← 新增这一行！允许全局变量多重定义
+)
+
+# ── 构建后命令 (elf → bin 固件 + 显示段大小) ────────────────────────────────
+add_custom_command(TARGET wand POST_BUILD
+    # 由 elf 转出二进制固件 (用于烧录)
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:wand> ${CMAKE_BINARY_DIR}/wand.bin
+    # 显示各段大小 (.text / .data / .bss), 方便查看 RAM/ROM 占用
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:wand>
+)

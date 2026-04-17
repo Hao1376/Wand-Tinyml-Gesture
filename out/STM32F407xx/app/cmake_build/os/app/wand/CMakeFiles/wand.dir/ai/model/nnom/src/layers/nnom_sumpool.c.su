@@ -1,0 +1,4 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_sumpool.c:22:15:sumpool_s	64	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_sumpool.c:46:15:SumPool	48	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_sumpool.c:60:15:sumpool_build	16	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_sumpool.c:73:15:sumpool_run	88	static

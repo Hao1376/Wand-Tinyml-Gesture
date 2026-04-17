@@ -1,0 +1,5 @@
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_conv2d_trans.c:23:15:conv2d_trans_s	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_conv2d_trans.c:36:15:Conv2DTrans	56	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_conv2d_trans.c:52:10:conv_trans_output_length	24	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_conv2d_trans.c:60:15:conv2d_trans_build	40	static
+C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_conv2d_trans.c:108:15:conv2d_trans_run	152	static

@@ -23,5 +23,6 @@ target_include_directories(os_rtos_lib PUBLIC
     ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
     ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
     ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
+    ${CMAKE_SOURCE_DIR}/os/SEGGER/inc   
     ${Hal_Board_Config}
 )

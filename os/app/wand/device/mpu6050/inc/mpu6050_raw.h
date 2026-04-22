@@ -1,10 +1,13 @@
 #ifndef _MPU6050_RAW_H
 #define _MPU6050_RAW_H
-#include "plat_i2c_software.h"
+/*#include "plat_i2c_software.h"*/
 #include "bsp_gpio.h"
+#include "comm_config.h"
+#include "logger.h"
+#include "plat_i2c.h"
 #include <stdint.h>
 
-#define MPU6050_ADDR 0x68 // AD0 接地
+#define MPU6050_ADDR (0x68 << 1)
 
 // 寄存器地址
 #define MPU6050_PWR_MGMT_1 0x6B

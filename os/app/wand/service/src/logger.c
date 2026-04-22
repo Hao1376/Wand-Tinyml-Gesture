@@ -38,7 +38,9 @@ void Log_Output(LogLevel_t level, const char *fmt, ...)
 }
 int __io_putchar(int ch) {
   /* 通过 huart1 阻塞发送一个字节 */
-  UART_COM1.send(&UART_COM1, (uint8_t *)&ch, 1);
+  // UART_COM1.send(&UART_COM1, (uint8_t *)&ch, 1);
+  
+  UART_COM2.send(&UART_COM2, (uint8_t *)&ch, 1);
   return ch;
 }
 

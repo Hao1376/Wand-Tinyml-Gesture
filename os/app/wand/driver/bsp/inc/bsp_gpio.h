@@ -4,6 +4,7 @@
 #include "stm32f4xx_hal.h"
 #include <stdbool.h>
 #include <stdint.h>
+#include "logger.h"
 
 
 // BSP 层 GPIO 模式枚举（用户友好型）
@@ -16,7 +17,8 @@ typedef enum {
   BSP_GPIO_MODE_IT_RISING,  // 中断上升沿
   BSP_GPIO_MODE_IT_FALLING, // 中断下降沿
   BSP_GPIO_MODE_IT_BOTH,    // 中断双边沿
-  BSP_GPIO_MODE_ANALOG      // 模拟输入
+  BSP_GPIO_MODE_ANALOG,      // 模拟输入
+  BSP_GPIO_MODE_AF_OD         //复用开漏
 } BSP_GPIO_Mode_t;
 
 // GPIO 方向枚举
@@ -31,7 +33,7 @@ typedef struct BSP_GPIO {
   uint16_t pin;             // GPIO 引脚 (GPIO_PIN_0 ~ GPIO_PIN_15)
   BSP_GPIO_Dir_t direction; // 当前方向
   BSP_GPIO_Mode_t mode;     // 当前模式
-
+  uint8_t alternate;        // AF 编号 
 
   void (*init)(struct BSP_GPIO *gpio, BSP_GPIO_Mode_t mode);
   BSP_GPIO_State_t (*read)(struct BSP_GPIO *gpio);

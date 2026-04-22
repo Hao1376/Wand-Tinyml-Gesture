@@ -1,21 +1,23 @@
-#include "FreeRTOS.h"
+#include "SEGGER_RTT.h"
+#include "SEGGER_SYSVIEW.h"
 #include "ekf_imu.h"
-#include "nnom_process.h"
+#include "mpu6050_raw.h"
 #include "ota_trigger.h"
 #include "plat_key.h"
 #include "plat_led.h"
 #include "plat_uart.h"
-#include "mpu6050_raw.h"
 #include "stm32f4xx_hal.h"
-#include "stm32f4xx_hal_tim.h"
-#include "task.h"
+#include "stm32f4xx_hal_tim.h" //这里删掉会报错
 #include "task_defines.h"
-
+#include "oled_driver.h"
+#include "AI_process.h"
 void SystemClock_Config(void);
 void MX_FREERTOS_Init(void);
 
 int main(void)
 {
+    DEBUG_EVENT_t debug = EVENT_OK;
+    FLASH->ACR = 0x00000000; // 关闭所有预取、缓存
     /*中断向量表 */
     SCB->VTOR = 0x08020000;
     __DSB();
@@ -23,24 +25,28 @@ int main(void)
     /*硬件初始化 */
     HAL_Init();
     SystemClock_Config();
+    HAL_MPU_Disable();
     platform_keys_init();
     platform_uart_init();
     platform_leds_init();
     MPU6050_Init();
     /*算法初始化*/
     EKF_Init();
-    /*OS初始化*/
+    /*OS与探测器初始化*/
+    SEGGER_RTT_Init();
     RTOS_Init();
+    SEGGER_SYSVIEW_Conf();
     /*模型初始化*/
-    nnom_Init();
+    //依据不同任务定制的算子，因此放在任务中进行初始化
     /*bootloader初始化*/
     App_UART_BootTrigger_Init();
     /*启动调度器 */
+    //GestureInference_Init();
     vTaskStartScheduler();
 
     while (1)
     {
-       /*死循环*/
+      /*不应该运行到这里的哦 Ciallo～(∠・ω< )⌒★*/
     }
 
 }

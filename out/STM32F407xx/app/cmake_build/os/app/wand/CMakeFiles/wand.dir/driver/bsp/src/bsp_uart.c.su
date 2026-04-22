@@ -1,8 +1,0 @@
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_uart.c:21:6:HAL_UART_MspInit	56	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_uart.c:64:6:HAL_UART_MspDeInit	16	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_uart.c:85:6:BSP_UART_Init	16	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_uart.c:95:6:BSP_UART_Send	24	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_uart.c:101:6:BSP_UART_Send_String	24	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_uart.c:117:6:BSP_UART_Receive_Ready	16	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_uart.c:124:9:BSP_UART_Receive_Byte	24	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_uart.c:139:6:BSP_UART_Start_IT_Receive	24	static

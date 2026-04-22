@@ -1,8 +1,9 @@
 
 
-
-
 add_subdirectory(Hal)
 
 # CMSIS-DSP 库（静态）
 add_subdirectory(CMSIS-DSP)
+
+# TensorFlow Lite Micro for Cortex-M4 (AI 推理引擎)
+add_subdirectory(tflm_Cortex_M4)

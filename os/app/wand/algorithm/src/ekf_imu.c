@@ -10,6 +10,7 @@
  */
 
 #include "ekf_imu.h"
+#include "logger.h"
 
 #define DELTA_T 0.01f                  // 100 Hz
 #define MPU6050_GYRO_SENS_2000 16.4f   // ±2000 dps
@@ -41,7 +42,7 @@ static GyroData current_gyro = {0.0f, 0.0f, 0.0f};
 static float32_t current_temp = 0.0f;
 
 /* EKF状态: x = [q0 q1 q2 q3 bgx bgy bgz]^T */
-float32_t State_Vector_Data[7] = {
+static float32_t State_Vector_Data[7] = {
     1.0f, 0.0f, 0.0f, 0.0f, // quaternion
     0.0f, 0.0f, 0.0f        // gyro bias
 };
@@ -437,13 +438,13 @@ void Update_Covariance_Estimate(void) {
  * @brief 四元数转欧拉角（单位：度）
  */
 
-static void Quaternion_To_Euler(float qw, float qx, float qy, float qz,
-                                float *roll, float *pitch, float *yaw) {
-  float sinr_cosp = 2.0f * (qw * qx + qy * qz);
-  float cosr_cosp = 1.0f - 2.0f * (qx * qx + qy * qy);
+void Quaternion_To_Euler(float32_t qw, float32_t qx, float32_t qy, float32_t qz,
+                                float32_t *roll, float32_t *pitch, float32_t *yaw) {
+  float32_t sinr_cosp = 2.0f * (qw * qx + qy * qz);
+  float32_t cosr_cosp = 1.0f - 2.0f * (qx * qx + qy * qy);
   *roll = atan2f(sinr_cosp, cosr_cosp) * RAD_TO_DEG;
 
-  float sinp = 2.0f * (qw * qy - qz * qx);
+  float32_t sinp = 2.0f * (qw * qy - qz * qx);
   if (sinp >= 1.0f)
     *pitch = 90.0f;
   else if (sinp <= -1.0f)
@@ -451,8 +452,8 @@ static void Quaternion_To_Euler(float qw, float qx, float qy, float qz,
   else
     *pitch = asinf(sinp) * RAD_TO_DEG;
 
-  float siny_cosp = 2.0f * (qw * qz + qx * qy);
-  float cosy_cosp = 1.0f - 2.0f * (qy * qy + qz * qz);
+  float32_t siny_cosp = 2.0f * (qw * qz + qx * qy);
+  float32_t cosy_cosp = 1.0f - 2.0f * (qy * qy + qz * qz);
   *yaw = atan2f(siny_cosp, cosy_cosp) * RAD_TO_DEG;
 }
 
@@ -460,24 +461,32 @@ static void Quaternion_To_Euler(float qw, float qx, float qy, float qz,
  * @brief 输出到 VOFA+ 的CSV格式
  * 格式:
  * roll,pitch,yaw,ax,ay,az,pred_ax,pred_ay,pred_az
+ * 其中一部分用来做算法验证的LOG打印，现在已经停用了，后续如果需要可以再打开
  */
 void EKF_VOFA_Send(void) {
-  float qw = State_Vector_Data[0];
-  float qx = State_Vector_Data[1];
-  float qy = State_Vector_Data[2];
-  float qz = State_Vector_Data[3];
+  float32_t qw = State_Vector_Data[0];
+  float32_t qx = State_Vector_Data[1];
+  float32_t qy = State_Vector_Data[2];
+  float32_t qz = State_Vector_Data[3];
 
-  float roll, pitch, yaw;
+  float32_t roll, pitch, yaw;
   Quaternion_To_Euler(qw, qx, qy, qz, &roll, &pitch, &yaw);
 
-  /*printf("%.3f,%.3f,%.3f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f\r\n", roll, pitch, yaw,
-         current_acc.ax, current_acc.ay, current_acc.az,
-         Predicted_Acc_Matrix_Data[0], Predicted_Acc_Matrix_Data[1],
-         Predicted_Acc_Matrix_Data[2]);*/
+  LOG_COLLECT("%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f", qw,qx, qy,qz, current_acc.ax, current_acc.ay, current_acc.az);
 }
 
 
-
+void EKF_PROCESS_TO_OUTESIDE_DATA(float32_t *qw, float32_t *qx, float32_t *qy, float32_t *qz,
+                                float32_t *ax, float32_t *ay, float32_t *az)
+{
+   *qw = State_Vector_Data[0];
+   *qx = State_Vector_Data[1];
+   *qy = State_Vector_Data[2];
+   *qz = State_Vector_Data[3];
+   *ax = current_acc.ax;
+   *ay = current_acc.ay;
+   *az = current_acc.az;
+}
 
 /* ========================= EKF主流程 ========================= */
 

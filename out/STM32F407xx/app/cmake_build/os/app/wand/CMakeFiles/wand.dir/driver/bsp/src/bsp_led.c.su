@@ -1,5 +1,0 @@
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_led.c:16:6:BSP_LED_Init	64	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_led.c:53:6:BSP_LED_On	16	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_led.c:60:6:BSP_LED_Off	16	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_led.c:67:6:BSP_LED_Toggle	16	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src/bsp_led.c:74:6:BSP_LED_Blink	16	static

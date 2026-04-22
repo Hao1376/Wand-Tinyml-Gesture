@@ -1,0 +1,182 @@
+set(TFLM_ROOT ${CMAKE_CURRENT_LIST_DIR})
+
+# === 全量收集 tflm_Cortex_M4 下所有源文件 (.cc + .c) ===
+file(GLOB_RECURSE TFLM_ALL_SOURCES
+    ${TFLM_ROOT}/*.cc
+    ${TFLM_ROOT}/*.c
+)
+
+# === (1) 排除不需要的 CMSIS-NN 子模块 (.c 文件) ===
+foreach(_exclude_dir
+    SVDFunctions
+    LSTMFunctions
+)
+    list(FILTER TFLM_ALL_SOURCES EXCLUDE REGEX "cmsis_nn/Source/${_exclude_dir}/")
+endforeach()
+
+# === (2) 排除不需要的 .cc 源文件（按模式过滤） ===
+# 原则：只保留你的模型实际用到的 8 个算子 + 核心框架代码
+foreach(_exclude_pattern
+    # ---- 测试 / 调试代码 (~97KB+) ----
+    "test_helpers\\.cc$"
+    "test_helper_custom_ops\\.cc$"
+    "kernel_runner\\.cc$"
+    "mock_micro_graph\\.cc$"
+    "recording_micro"
+    "fake_micro_context\\.cc$"
+    "hexdump\\.cc$"
+
+    # ---- 信号处理 / 音频 FFT（手势识别完全不需要，~41个 .cc ~80-100KB）----
+    "/signal/"
+
+    # ---- 你的模型不使用的算子 kernel ----
+    # 目标检测 / 解压缩
+    "detection_postprocess\\.cc$"
+    "decompress_common\\.cc$"
+    "decompress\\.cc$"
+
+    # 循环神经网络
+    "lstm_eval_common\\.cc$"
+    "lstm_eval\\.cc$"
+    "svdf_common\\.cc$"
+    "unidirectional_sequence_lstm\\.cc$"
+
+    # 转置卷积
+    "transpose_conv\\.cc$"
+
+    # Ethos-U NPU（你没有这颗芯片）
+    "ethosu\\.cc$"
+
+    # 控制流算子
+    "[iI]f\\.cc$"                    # If 算子
+    "[wW]hile\\.cc$"                 # While 算子
+    "call_once\\.cc$"
+
+    # 变量操作
+    "assign_variable\\.cc$"
+    "read_variable\\.cc$"
+    "var_handle\\.cc$"
+
+    # 形状操作（Reshape, ExpandDims 已保留）
+    "shape\\.cc$"
+    "squeeze\\.cc$"
+    "depth_to_space\\.cc$"
+    "space_to_depth\\.cc$"
+    "space_to_batch_nd\\.cc$"
+    "batch_to_space_nd\\.cc$"
+
+    # 索引 / 切片类
+    "gather_nd\\.cc$"
+    "strided_slice_common\\.cc$"
+    "strided_slice\\.cc$"
+    "slice\\.cc$"
+    "split_v?\\.cc$"                # split.cc 和 split_v.cc
+    "unpack\\.cc$"
+    "pack\\.cc$"
+    "reverse\\.cc$"
+    "broadcast_args?\\.cc$"         # broadcast_args.cc 和 broadcast_to.cc
+
+    # 矩阵运算（FC/Conv 已保留，这些是多余的）
+    "batch_matmul_common\\.cc$"
+    "batch_matmul\\.cc$"
+    "embedding_lookup\\.cc$"
+
+    # 缩放
+    "resize_bilinear\\.cc$"
+    "resize_nearest_neighbor\\.cc$"
+
+    # 填充
+    "mirror_pad\\.cc$"
+    "pad_common\\.cc$"
+
+    # 元素级运算
+    "elementwise\\.cc$"             # ~15.5KB
+    "comparisons\\.cc$"              # ~26KB!
+    "concatenation\\.cc$"
+    "add_n\\.cc$"
+    "mul_common\\.cc$"
+    "sub_common?\\.cc$"
+    "div\\.cc$"
+    "squared_difference\\.cc$"
+    "neg\\.cc$"
+    "fill\\.cc$"
+    "zeros_like\\.cc$"
+
+    # 数学函数
+    "exp\\.cc$"
+    "log_softmax\\.cc$"
+    "l2norm\\.cc$"
+    "l2_pool_2d\\.cc$"
+    "floor_div\\.cc$"
+    "floor_mod\\.cc$"
+    "ceil\\.cc$"
+    "round\\.cc$"
+    "cumsum\\.cc$"
+
+    # 激活函数（Conv2D 内部会用到 ReLU 等，但独立的激活 kernel 不需要）
+    # 注意：activations_common.cc 可能被共用，先保留 activations.cc
+    "hard_swish_common?\\.cc$"
+    "prelu_common?\\.cc$"
+    "leaky_relu_common?\\.cc$"
+    "elu\\.cc$"
+    "logistic_common?\\.cc$"
+
+    # 杂项
+    "arg_min_max\\.cc$"
+    "cast\\.cc$"
+    "circular_buffer_common?\\.cc$"
+)
+    list(FILTER TFLM_ALL_SOURCES EXCLUDE REGEX "${_exclude_pattern}")
+endforeach()
+
+# === (3) 确保 reshape.cc 被包含（模型需要 RESHAPE 操作）===
+list(APPEND TFLM_ALL_SOURCES
+    ${TFLM_ROOT}/tensorflow/lite/micro/kernels/reshape.cc
+)
+
+# === (4) 添加手势识别推理代码（跨区远程调用封装）===
+# 这些函数的 extern "C" 接口作为 APP 调用 TFLM 的"传送门"
+list(APPEND TFLM_ALL_SOURCES
+    ${CMAKE_SOURCE_DIR}/os/app/wand/AI/src/AI_process.cc
+)
+
+# === 创建静态库 ===
+add_library(tflmicro STATIC ${TFLM_ALL_SOURCES})
+
+# === 包含头文件路径 ===
+target_include_directories(tflmicro PUBLIC
+    ${TFLM_ROOT}
+    ${TFLM_ROOT}/tensorflow
+    ${TFLM_ROOT}/third_party
+    ${TFLM_ROOT}/third_party/ruy/
+    ${TFLM_ROOT}/third_party/cmsis_nn/
+    ${TFLM_ROOT}/third_party/cmsis_nn/Include
+    ${TFLM_ROOT}/third_party/flatbuffers/include
+    ${TFLM_ROOT}/third_party/gemmlowp
+    ${TFLM_ROOT}/third_party/kissfft
+    ${TFLM_ROOT}/signal
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
+    # 手势识别接口（APP 调用的 extern "C" 函数）
+    ${CMAKE_SOURCE_DIR}/os/app/wand/AI/inc
+)
+
+# === 编译选项 ===
+target_compile_options(tflmicro PRIVATE
+    -DTF_LITE_STATIC_MEMORY
+    -DTFLITE_CORRECT_SIZE_DETECTION
+    -DCMSIS_NN
+    -Wno-unused-function
+    # 开启分段，配合链接脚本进行裁剪
+    -ffunction-sections
+    -fdata-sections
+)
+
+# === 链接库依赖 ===
+target_link_libraries(tflmicro PUBLIC m Hal_Lib)
+
+# === 输出信息 ===
+message(STATUS "TensorFlow Lite Micro for Cortex-M4 configured")
+list(LENGTH TFLM_ALL_SOURCES TFLM_SRC_COUNT)
+message(STATUS "  TFLM source count: ${TFLM_SRC_COUNT} files")

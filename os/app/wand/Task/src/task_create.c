@@ -9,90 +9,51 @@
  * 
  */
 
+#include "comm_config.h"
 #include "task_defines.h"
 
 xTaskHandle xKeyTaskHandle;
-xTaskHandle xMPU6050TaskHandle;
+xTaskHandle GestureTaskHandle;
 xTaskHandle xLedTaskHandle;
 xTaskHandle Collect_MPU6050_DataTask_Handler;
 QueueHandle_t xQueue_Key;
 QueueHandle_t xQueue_Led;
 SemaphoreHandle_t xBinarySem_Key = NULL;
 SemaphoreHandle_t xMutex_Uart = NULL;
+
 static void Task_create(void)
 {
-    BaseType_t status;
-    status = xTaskCreate(App_KeyTask, "KeyTask", 128, NULL, 0, &xKeyTaskHandle);
-    if (status != pdPASS)
-    {
-       
-    }
+    DEBUG_EVENT_t debug = EVENT_OK;
+    debug =(DEBUG_EVENT_t) xTaskCreate(App_KeyTask, "KeyTask", 128, NULL, 0, &xKeyTaskHandle);
+    LOG_D("KeyTask Create %s", debug == pdPASS ? "OK" : "ERROR");
+
 #ifdef COLLECT_MPU_DATA
-    status = xTaskCreate(Collect_MPU6050_DataTask, "Collect_MPU6050_DataTask", 128 * 10, NULL, 0, &Collect_MPU6050_DataTask_Handler);
-    if (status != pdPASS)
-    {
-        
-    }
+    debug =(DEBUG_EVENT_t) xTaskCreate(Collect_MPU6050_DataTask, "Collect_MPU6050_DataTask",128 * 10, NULL, 1, &Collect_MPU6050_DataTask_Handler);
 #else
-    status = xTaskCreate(App_MPU6050Task, "App_MPU6050Task", 128 * 10, NULL, 0, &xMPU6050TaskHandle);
-    if (status != pdPASS)
-    {
-        
-    }
+    debug =(DEBUG_EVENT_t) xTaskCreate(GestureTask, "GestureTask", 256 * 10, NULL, 1, &GestureTaskHandle);
 #endif
-    status = xTaskCreate(App_LedTask, "LedTask", 128, NULL, 0, &xLedTaskHandle);
-    if (status != pdPASS)
-    {
-       
-    }
+    LOG_D("MPU6050Task or Collect_MPU6050_DataTask Create %s", debug == pdPASS ? "OK" : "ERROR");
+
+    debug =(DEBUG_EVENT_t) xTaskCreate(App_LedTask, "LedTask", 128, NULL, 1, &xLedTaskHandle);
+    LOG_D("LedTask Create %s", debug == pdPASS ? "OK" : "ERROR");
 }
 
 
 static void Queue_Create(void)
 {
-	  xQueue_Led = xQueueCreate(5, 5);
-	  if (xQueue_Led != NULL)
-	  {
-		
-	  }
-	  else
-	  {
-		  
-	  }
-	  xQueue_Key = xQueueCreate(5, 5);
-	  if (xQueue_Key != NULL)
-	  {
-		  
-	  }
-	  else
-	  {
-		 
-	  }
+    xQueue_Led = xQueueCreate(5, sizeof(uint8_t));
+    LOG_D("xQueue_Led Create %s", (xQueue_Led != NULL) ? "OK" : "ERROR");
+    xQueue_Key = xQueueCreate(5, sizeof(uint8_t));
+    LOG_D("xQueue_Key Create %s", (xQueue_Key != NULL) ? "OK" : "ERROR");
 }
 
 
 static void Semaphore_Create(void)
 {
-	
-	  xBinarySem_Key = xSemaphoreCreateBinary();
-	  if ((xBinarySem_Key != NULL))
-	  {
-		  
-	  }
-	  else
-	  {
-		  
-	  }
-
-	  xMutex_Uart = xSemaphoreCreateMutex();
-	  if (xMutex_Uart != NULL)
-	  {
-		  
-	  }
-	  else
-	  {
-		  
-	  }
+    xBinarySem_Key = xSemaphoreCreateBinary();
+    LOG_D("xBinarySem_Key Create %s", (xBinarySem_Key != NULL) ? "OK" : "ERROR");
+    xMutex_Uart = xSemaphoreCreateMutex();
+    LOG_D("xMutex_Uart Create %s", (xMutex_Uart != NULL) ? "OK" : "ERROR");
 }
 /**
  * @brief 初始化 RTOS
@@ -103,7 +64,6 @@ void RTOS_Init(void)
     Queue_Create();
     Semaphore_Create();
     Task_create();
-	
 }
 
 

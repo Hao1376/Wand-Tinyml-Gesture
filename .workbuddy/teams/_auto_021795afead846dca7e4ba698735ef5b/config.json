@@ -1,0 +1,38 @@
+{
+  "name": "_auto_021795afead846dca7e4ba698735ef5b",
+  "leadAgentId": "021795afead846dca7e4ba698735ef5b",
+  "workspacePath": "c:\\Users\\shark\\Desktop\\Project",
+  "createdAt": "2026-04-21T18:38:05.448Z",
+  "options": {
+    "workspacePath": "c:\\Users\\shark\\Desktop\\Project",
+    "isAutoTeam": true
+  },
+  "members": [
+    {
+      "memberId": "team-lead@_auto_021795afead846dca7e4ba698735ef5b",
+      "name": "team-lead",
+      "role": "Team Lead - coordinates the team and interacts with the user"
+    },
+    {
+      "memberId": "writer-02@_auto_021795afead846dca7e4ba698735ef5b",
+      "name": "writer-02",
+      "role": "写02教学版I2C调试"
+    },
+    {
+      "memberId": "writer-03@_auto_021795afead846dca7e4ba698735ef5b",
+      "name": "writer-03",
+      "role": "写03教学版信号降噪"
+    },
+    {
+      "memberId": "writer-05@_auto_021795afead846dca7e4ba698735ef5b",
+      "name": "writer-05",
+      "role": "写05教学版TFLM实现"
+    },
+    {
+      "memberId": "writer-06@_auto_021795afead846dca7e4ba698735ef5b",
+      "name": "writer-06",
+      "role": "写06教学版TFLM深度解析"
+    }
+  ],
+  "isAutoTeam": true
+}

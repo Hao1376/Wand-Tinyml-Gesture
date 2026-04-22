@@ -1,4 +1,4 @@
-
+add_subdirectory(SEGGER)
 add_subdirectory(app)
 add_subdirectory(rtos)
 

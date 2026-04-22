@@ -1,4 +1,0 @@
-C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_softmax.c:27:15:softmax_s	24	static
-C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_softmax.c:35:15:Softmax	24	static
-C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_softmax.c:64:15:softmax_build	24	static
-C:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers/nnom_softmax.c:76:15:softmax_run	24	static

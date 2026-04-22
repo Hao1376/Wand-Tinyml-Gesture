@@ -1,4 +1,0 @@
-C:/Users/shark/Desktop/Project/os/app/wand/service/src/logger.c:13:6:Logger_Init	8	static
-C:/Users/shark/Desktop/Project/os/app/wand/service/src/logger.c:16:6:Log_Output	28	static
-C:/Users/shark/Desktop/Project/os/app/wand/service/src/logger.c:39:5:__io_putchar	16	static
-C:/Users/shark/Desktop/Project/os/app/wand/service/src/logger.c:45:6:Log_Empty	12	static

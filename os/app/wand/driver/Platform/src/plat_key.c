@@ -5,20 +5,20 @@
  * @brief 该文件为Plat层，主要是对板载按键的具体实现
  * @version 0.1
  * @date 2026-04-17
- * 
+ *
  * @copyright Copyright (c) 2026
- * 
+ *
  */
 #include "plat_key.h"
 
 /* ============================================================
  *  按键实例定义（板级接线表）
  *
- *  D0: PE0   暂不使用（仅作初始化）
- *  D1: PE1   中断模式 / 双边沿触发（功能键：长按进 Bootloader）
+ *  D0: PE3   暂不使用（仅作初始化）
+ *  D1: PE4   中断模式 / 双边沿触发（功能键：长按进 Bootloader）
  * ============================================================ */
 
-KEY KEY_D0 = {.pin = {.GPIOX = GPIOE, .PIN = GPIO_PIN_0, .IRQn = EXTI0_IRQn},
+KEY KEY_D0 = {.pin = {.GPIOX = GPIOE, .PIN = GPIO_PIN_3, .IRQn = EXTI3_IRQn},
               .now_state = KEY_STATE_RELEASED,
               .last_state = KEY_STATE_RELEASED,
               .mode = KEY_MODE_IT_RISING_FALLING,
@@ -34,7 +34,7 @@ KEY KEY_D0 = {.pin = {.GPIOX = GPIOE, .PIN = GPIO_PIN_0, .IRQn = EXTI0_IRQn},
               .clear_NVIC = BSP_KEY_ClearNVIC,
               .update_state = BSP_KEY_UpdateState};
 
-KEY KEY_D1 = {.pin = {.GPIOX = GPIOE, .PIN = GPIO_PIN_1, .IRQn = EXTI1_IRQn},
+KEY KEY_D1 = {.pin = {.GPIOX = GPIOE, .PIN = GPIO_PIN_4, .IRQn = EXTI4_IRQn},
               .now_state = KEY_STATE_RELEASED,
               .last_state = KEY_STATE_RELEASED,
               .mode = KEY_MODE_IT_RISING_FALLING, /* 下降沿触发（按下瞬间）*/
@@ -56,8 +56,7 @@ KEY KEY_D1 = {.pin = {.GPIOX = GPIOE, .PIN = GPIO_PIN_1, .IRQn = EXTI1_IRQn},
  * 无需在此重复调用 KEY_SET_NVIC
  */
 void platform_keys_init(void) {
-  
+
   KEY_INIT_IT(KEY_D0);
   KEY_INIT_IT(KEY_D1);
-
 }

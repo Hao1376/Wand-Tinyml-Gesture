@@ -35,7 +35,6 @@ static void Key_Task_process(void)
     {
         press_start_tick = xTaskGetTickCount();
         is_key_pressed = true;
-        return;
     }
 
     if (current_state == KEY_STATE_RELEASED && is_key_pressed)
@@ -46,13 +45,12 @@ static void Key_Task_process(void)
         KEY_Event_t event = DetermineKeyEvent(press_duration);
         xQueueSend(xQueue_Key, &event, 0);
 
-        LOG_I("Key event: %s", (event == KEY_EVENT_LONG_PRESS) ? "LONG" : "SHORT");
+        //LOG_COLLECT("IM%s", (event == KEY_EVENT_LONG_PRESS) ? "LONG" : "U");
 
         if (event == KEY_EVENT_LONG_PRESS)
         {
             Boot_Trigger_EnterBootloader();
         }
-        return;
     }
 
     xSemaphoreGive(xBinarySem_Key);

@@ -1,69 +1,19 @@
-/*
-******************************************************************************
-**
-
-**  File        : LinkerScript.ld
-**
-**  Author		: STM32CubeMX
-**
-**  Abstract    : Linker script for STM32F407VETx series
-**                512Kbytes FLASH and 192Kbytes RAM
-**
-**                Set heap size, stack size and stack location according
-**                to application requirements.
-**
-**                Set memory bank area and size if external memory is used.
-**
-**  Target      : STMicroelectronics STM32
-**
-**  Distribution: The file is distributed “as is,” without any warranty
-**                of any kind.
-**
-*****************************************************************************
-** @attention
-**
-** <h2><center>&copy; COPYRIGHT(c) 2025 STMicroelectronics</center></h2>
-**
-** Redistribution and use in source and binary forms, with or without modification,
-** are permitted provided that the following conditions are met:
-**   1. Redistributions of source code must retain the above copyright notice,
-**      this list of conditions and the following disclaimer.
-**   2. Redistributions in binary form must reproduce the above copyright notice,
-**      this list of conditions and the following disclaimer in the documentation
-**      and/or other materials provided with the distribution.
-**   3. Neither the name of STMicroelectronics nor the names of its contributors
-**      may be used to endorse or promote products derived from this software
-**      without specific prior written permission.
-**
-** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-** AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-** IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-** FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-** DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-** SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-** CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-** OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-**
-*****************************************************************************
-*/
-
 /* Entry Point */
 ENTRY(Reset_Handler)
 
 /* Specify the memory areas */
 MEMORY
 {
-  RAM          (xrw) : ORIGIN = 0x20000000, LENGTH = 127K
-  RESERVED_RAM (rw)  : ORIGIN = 0x2001FC00, LENGTH = 1K
-  CCMRAM       (xrw) : ORIGIN = 0x10000000, LENGTH = 64K
-  /*METADATA   (rx)  : ORIGIN = 0x08008000, LENGTH = 16K*/
-  UNUSED_ONE   (rx)  : ORIGIN = 0x0800C000, LENGTH = 16K
-  WEIGHTS      (rx)  : ORIGIN = 0x08010000, LENGTH = 64K
-  FLASH        (rx)  : ORIGIN = 0x08020000, LENGTH = 128K
-  APP_BACKUP   (rx)  : ORIGIN = 0x08040000, LENGTH = 128K
-  UNUSED_TWO   (rx)  : ORIGIN = 0x08060000, LENGTH = 224K
+  RAM           (xrw) : ORIGIN = 0x20000000, LENGTH = 127K
+  RESERVED_RAM  (rw)  : ORIGIN = 0x2001FC00, LENGTH = 1K
+  CCMRAM        (xrw) : ORIGIN = 0x10000000, LENGTH = 64K
+  BOOTLOADER    (rx)  : ORIGIN = 0x08000000, LENGTH = 32K
+  METADATA      (rx)  : ORIGIN = 0x08008000, LENGTH = 16K
+  UNUSED_ONE    (rx)  : ORIGIN = 0x0800C000, LENGTH = 16K
+  WEIGHTS       (rx)  : ORIGIN = 0x08010000, LENGTH = 64K   /* 模型权重，可OTA */
+  FLASH         (rx)  : ORIGIN = 0x08020000, LENGTH = 128K  /* APP */
+  APP_BACKUP    (rx)  : ORIGIN = 0x08040000, LENGTH = 128K  /* APP B */
+  TFLM_FRAME    (rx)  : ORIGIN = 0x08060000, LENGTH = 128K  /* TFLM框架 */
 }
 
 /* Highest address of the user mode stack */
@@ -71,11 +21,44 @@ _estack = ORIGIN(RAM) + LENGTH(RAM);    /* end of RAM */
 _sstack = _estack - _Min_Stack_Size;
 /* Generate a link error if heap and stack don't fit into RAM */
 _Min_Heap_Size = 0x200;      /* required amount of heap  */
-_Min_Stack_Size = 0x400; /* required amount of stack */
+_Min_Stack_Size = 0x1000 ; /* 4KB: C++ .init_array + TFLM 初始化需要较深调用栈 */
 
 /* Define output sections */
 SECTIONS
 {
+    /* ============================================================ */
+    /* 1. TFLM 代码段 - 0x08060000 */
+    /* ============================================================ */
+    .tflm_text 0x08060000 : AT(0x08060000)
+    {
+    _tflm_text_start = .;
+    /* 只抓代码 */
+    *libtflmicro.a:(.text .text.* .glue_7 .glue_7t)
+    _tflm_text_end = .;
+    } >TFLM_FRAME
+
+    /* ============================================================ */
+    /* 2. TFLM 数据段 - 紧跟在代码后面！(关键修改) */
+    /* ============================================================ */
+    .tflm_rodata :
+    {
+        _tflm_rodata_start = .;
+
+        /* 
+        * 关键一步：显式抓取 libtflmicro.a 的所有只读数据 
+        * 这样数据就会和代码在同一个 128K 区域内，PC相对寻址就不会越界
+        */
+        *libtflmicro.a:(.rodata .rodata.* .constdata)
+        
+        /* 保持对齐 */
+        . = ALIGN(4);
+        _tflm_rodata_end = .;
+    } >TFLM_FRAME
+
+  /* ============================================================ */
+  /* 1. 应用代码和常量 - 放到 FLASH 区域 (0x08020000) */
+  /* ============================================================ */
+
   /* The startup code goes first into FLASH */
   .isr_vector :
   {
@@ -83,54 +66,53 @@ SECTIONS
   } >FLASH
 
   /* The program code and other data goes into FLASH */
+  /* 注意：排除 .tflm_text，避免和上面的规则冲突 */
   .text :
   {
     . = ALIGN(4);
-    *(.text)           /* .text sections (code) */
-    *(.text*)          /* .text* sections (code) */
-    *(.glue_7)         /* glue arm to thumb code */
-    *(.glue_7t)        /* glue thumb to arm code */
+    /* 修改点：排除 libtflmicro.a，防止重复链接 */
+    *(EXCLUDE_FILE(*libtflmicro.a) .text)           
+    *(EXCLUDE_FILE(*libtflmicro.a) .text*)          
+    *(.glue_7)
+    *(.glue_7t)
     *(.eh_frame)
 
     KEEP (*(.init))
     KEEP (*(.fini))
 
     . = ALIGN(4);
-    _etext = .;        /* define a global symbols at end of code */
+    _etext = .;
+  } >FLASH
+
+  /* C++ global constructors (init_array) - 必须包含，否则全局对象的构造函数不会被调用！ */
+  .init_array :
+  {
+    . = ALIGN(4);
+    PROVIDE(__init_array_start = .);
+    KEEP(*(.init_array))
+    KEEP(*(SORT(.init_array.*)))
+    . = ALIGN(4);
+    PROVIDE(__init_array_end = .);
+  } >FLASH
+
+  .fini_array :
+  {
+    . = ALIGN(4);
+    KEEP(*(.fini_array))
+    KEEP(*(SORT(.fini_array.*)))
+    . = ALIGN(4);
   } >FLASH
 
   /* Constant data goes into FLASH */
   .rodata :
   {
     . = ALIGN(4);
-    *(.rodata)         /* .rodata sections (constants, strings, etc.) */
-    *(.rodata*)        /* .rodata* sections (constants, strings, etc.) */
+    *(EXCLUDE_FILE(*libtflmicro.a) .rodata)         
+    *(EXCLUDE_FILE(*libtflmicro.a) .rodata*)        
     . = ALIGN(4);
   } >FLASH
 
-
-
-  /* CCM-RAM section
-  *
-  * IMPORTANT NOTE!
-  * If initialized variables will be placed in this section,
-  * the startup code needs to be modified to copy the init-values.
-  */
-  .ccmram :
-  {
-    . = ALIGN(4);
-    _sccmram = .;       /* create a global symbol at ccmram start */
-    *(.ccmram)
-    *(.ccmram*)
-
-    . = ALIGN(4);
-    _eccmram = .;       /* create a global symbol at ccmram end */
-  } >CCMRAM AT> FLASH
-
-  /* used by the startup to initialize data */
-  _sidata = LOADADDR(.data);
-
-  /* Initialized data sections goes into RAM, load LMA copy after code */
+  /* Initialized data sections goes into RAM */
   .data :
   {
     . = ALIGN(4);
@@ -141,71 +123,38 @@ SECTIONS
     *(.RamFunc*)       /* .RamFunc* sections */
 
     . = ALIGN(4);
-  } >RAM AT> FLASH
-
- /* Initialized TLS data section */
-  .tdata : ALIGN(4)
-  {
-    *(.tdata .tdata.* .gnu.linkonce.td.*)
-    . = ALIGN(4);
     _edata = .;        /* define a global symbol at data end */
-    PROVIDE(__data_end = .);
-    PROVIDE(__tdata_end = .);
   } >RAM AT> FLASH
 
-  PROVIDE( __tdata_start = ADDR(.tdata) );
-  PROVIDE( __tdata_size = __tdata_end - __tdata_start );
+  _sidata = LOADADDR(.data);
 
-  PROVIDE( __data_start = ADDR(.data) );
-  PROVIDE( __data_size = __data_end - __data_start );
-
-  PROVIDE( __tdata_source = LOADADDR(.tdata) );
-  PROVIDE( __tdata_source_end = LOADADDR(.tdata) + SIZEOF(.tdata) );
-  PROVIDE( __tdata_source_size = __tdata_source_end - __tdata_source );
-
-  PROVIDE( __data_source = LOADADDR(.data) );
-  PROVIDE( __data_source_end = __tdata_source_end );
-  PROVIDE( __data_source_size = __data_source_end - __data_source );
-  /* Uninitialized data section */
-  .tbss (NOLOAD) : ALIGN(4)
+  /* CCM-RAM section (NOLOAD: ucHeap 是零初始化的 .bss 类型，不需要从 Flash 复制) */
+  .ccmram (NOLOAD) :
   {
-     /* This is used by the startup in order to initialize the .bss secion */
+    . = ALIGN(4);
+    _sccmram = .;
+    *(.ccmram)
+    *(.ccmram*)
+    . = ALIGN(4);
+    _eccmram = .;
+  } >CCMRAM
+
+  /* Uninitialized data section */
+  .bss :
+  {
+    . = ALIGN(4);
     _sbss = .;         /* define a global symbol at bss start */
     __bss_start__ = _sbss;
-    *(.tbss .tbss.*)
-    . = ALIGN(4);
-    PROVIDE( __tbss_end = . );
-  } >RAM
-
-  PROVIDE( __tbss_start = ADDR(.tbss) );
-  PROVIDE( __tbss_size = __tbss_end - __tbss_start );
-  PROVIDE( __tbss_offset = ADDR(.tbss) - ADDR(.tdata) );
-
-  PROVIDE( __tls_base = __tdata_start );
-  PROVIDE( __tls_end = __tbss_end );
-  PROVIDE( __tls_size = __tls_end - __tls_base );
-  PROVIDE( __tls_align = MAX(ALIGNOF(.tdata), ALIGNOF(.tbss)) );
-  PROVIDE( __tls_size_align = (__tls_size + __tls_align - 1) & ~(__tls_align - 1) );
-  PROVIDE( __arm32_tls_tcb_offset = MAX(8, __tls_align) );
-  PROVIDE( __arm64_tls_tcb_offset = MAX(16, __tls_align) );
-
-  .bss (NOLOAD) : ALIGN(4)
-  {
     *(.bss)
     *(.bss*)
     *(COMMON)
 
-      . = ALIGN(4);
+    . = ALIGN(4);
     _ebss = .;         /* define a global symbol at bss end */
     __bss_end__ = _ebss;
-      PROVIDE( __bss_end = .);
   } >RAM
-  PROVIDE( __non_tls_bss_start = ADDR(.bss) );
 
-  PROVIDE( __bss_start = __tbss_start );
-  PROVIDE( __bss_size = __bss_end - __bss_start );
-
-  /* User_heap_stack section, used to check that there is enough RAM left */
+  /* User_heap_stack section */
   ._user_heap_stack (NOLOAD) :
   {
     . = ALIGN(8);
@@ -215,23 +164,21 @@ SECTIONS
     . = . + _Min_Stack_Size;
     . = ALIGN(8);
   } >RAM
-  
-  /* NNOM Model Weights */
-.nnom_weights(NOLOAD) :
-{
-  . = ALIGN(4);
-  KEEP(*(.nnom_weights))
-  . = ALIGN(4);
-} >WEIGHTS
 
-.boot_magic (NOLOAD) :
-{
+  /* TFLite Model Weights (在 0x08010000) */
+  .Tensorflow_weights :
+  {
     . = ALIGN(4);
-    KEEP(*(.boot_magic))
+    KEEP(*(.Tensorflow_weights))
     . = ALIGN(4);
-} >RESERVED_RAM
+  } >WEIGHTS
 
-
+  .boot_magic (NOLOAD) :
+  {
+      . = ALIGN(4);
+      KEEP(*(.boot_magic))
+      . = ALIGN(4);
+  } >RESERVED_RAM
 
   /* Remove information from the standard libraries */
   /DISCARD/ :
@@ -240,5 +187,4 @@ SECTIONS
     libm.a:* ( * )
     libgcc.a:* ( * )
   }
-
 }

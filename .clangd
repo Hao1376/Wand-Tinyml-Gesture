@@ -8,9 +8,21 @@ CompileFlags:
     - "-mfloat-abi=hard"
     - "-mthumb"
 
+    # ---- 语言标准 ----
+    - "-std=c++14" # C 文件用 C11
+    - "-xc++" # 让 clangd 也识别 C++ (.cc) — ★ 新增
+
     # ---- 公共宏定义 ----
     - "-DUSE_HAL_DRIVER"
     - "-DSTM32F407xx"
+    - "-DUSE_STDPERIPH_DRIVER" # ★ 从 CMakeLists 补齐
+    # ★ 条件编译开关（根据你实际使用情况开启）
+    - "-DDEBUG_PRINT" # ★ 开启全部 LOG
+    - "-DCOLLECT_MPU_DATA" # ★ 开启数据采集任务
+    # TFLM 宏定义
+    - "-DTF_LITE_STATIC_MEMORY"
+    - "-DTFLITE_CORRECT_SIZE_DETECTION"
+    - "-D__STRICT_ANSI__"
 
     # ==================== HAL 库 ====================
     - "-IC:/Users/shark/Desktop/Project/Driver/Hal/Inc"
@@ -24,6 +36,52 @@ CompileFlags:
     - "-IC:/Users/shark/Desktop/Project/Driver/CMSIS-DSP/Include"
     - "-IC:/Users/shark/Desktop/Project/Driver/CMSIS-DSP/PrivateInclude"
 
+    # ==================== TFLite Micro (Cortex-M4) ====================
+    # -- 根路径（覆盖 tensorflow/lite/*, signal/*, third_party/* 全部）--
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4"
+
+    # -- 显式列出关键子目录（确保 clangd 索引到深层头文件）--
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow"
+
+    # ★ 新增：core/api 层 (error_reporter, flatbuffer_conversions, tensor_utils)
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/core/api"
+
+    # ★ 新增：kernels 内部实现层 (tensor_ctypes, types, quantization_util, compatibility)
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/kernels"
+
+    # ★ 新增：kernels 内部引用层 (common, reference, optimized 等)
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/kernels/internal"
+
+    # -- micro 层 --
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/micro"
+
+    # -- schema 层 --
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/schema"
+
+    # -- c API 层 --
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/c"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/core/c"
+
+    # -- 顶层 lite 公共头文件 --
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite"
+
+    # -- Signal 处理 --
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/signal"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/signal/src"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/signal/src/kiss_fft_wrappers"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/signal/micro/kernels"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/schema"   # ★ 新增这行！
+    # -- 第三方依赖 --
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/cmsis_nn/Include"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/flatbuffers/include"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/gemmlowp"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/gemmlowp/fixedpoint"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/gemmlowp/internal"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/kissfft"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/kissfft/tools"
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/ruy/ruy"
+
     # ==================== Bootloader ====================
     - "-IC:/Users/shark/Desktop/Project/bootloader/board_config"
     - "-IC:/Users/shark/Desktop/Project/bootloader/Boot_config/inc"
@@ -31,58 +89,65 @@ CompileFlags:
     - "-IC:/Users/shark/Desktop/Project/bootloader/driver"
     - "-IC:/Users/shark/Desktop/Project/bootloader/Hal_Config/Inc"
 
-    # ==================== App (wand) — 重构后的结构 ====================
+    # ==================== App (wand) ====================
 
     # -- 板级配置 --
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/board_config"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/board_config/f407" # ★ 新增：启动文件所在目录
 
     # -- HAL_Core (CubeMX) --
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/Hal_Core/Inc"
 
     # -- BSP 板级驱动 --
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/inc"
-    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src"   # 可选：让clangd索引src
+    # ★ 新增：BSP 源文件目录（如果头文件在 src 里被相对路径 include）
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/bsp/src"
 
     # -- Platform 平台抽象层 --
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/Platform/inc"
-    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/Platform/src"  # 可选
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/driver/Platform/src" # ★ 新增
 
     # -- Device 外设驱动 --
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/mpu6050/inc" # ← 修正: drivce → device
-    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/mpu6050/src"  # 可选
-    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/SPI"          # 预留，当前为空
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/mpu6050/inc"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/mpu6050/src" # ★ 新增
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/oled/inc"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/oled/src" # ★ 新增
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/SPI" # ★ 新增
 
     # -- Algorithm 算法层 --
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/algorithm/inc"
-    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/algorithm/src"       # 可选
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/algorithm/src" # ★ 新增
 
-    # -- AI / ML 模型层 --
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/AI_process/inc"
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/inc"
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/inc/layers"
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/port"
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nom/src" # ← 新增: nnom .c 源码
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/core" # ← 新增
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/backends" # ← 新增
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/model/nnom/src/layers" # ← 新增
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/weights"
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/ai/weights/baocun"
+    # -- AI / ML 推理实现 --
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/AI/inc"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/AI/src" # ★ 新增：.cc 文件目录
 
     # -- Service 服务层 --
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/service/inc"
-    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/service/src"         # 可选
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/service/src" # ★ 新增
 
     # -- Task 任务层 --
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/Task/inc"
-    # - "-IC:/Users/shark/Desktop/Project/os/app/wand/Task/src"            # 可选
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/Task/src" # ★ 新增
 
     # ==================== FreeRTOS ====================
     - "-IC:/Users/shark/Desktop/Project/os/rtos/include"
 
-    # ==================== ARM GCC newlib-nano ====================
+    # ==================== SEGGER ====================
+    - "-IC:/Users/shark/Desktop/Project/os/SEGGER/inc"
+
+    # ==================== ARM GCC 标准库 ====================
+    # -- C 标准库 --
     - "-isystem"
     - "C:/Program Files (x86)/GNU Arm Embedded Toolchain/10 2021.10/arm-none-eabi/include"
 
+    # -- ★ C++ 标准库（libstdc++）--
+    - "-isystem"
+    - "C:/Program Files (x86)/GNU Arm Embedded Toolchain/10 2021.10/lib/gcc/arm-none-eabi/10.3.1/include/c++"
+    - "-isystem"
+    - "C:/Program Files (x86)/GNU Arm Embedded Toolchain/10 2021.10/lib/gcc/arm-none-eabi/10.3.1/include/c++/arm-none-eabi/fpu"
+    - "-isystem"
+    - "C:/Program Files (x86)/GNU Arm Embedded Toolchain/10 2021.10/lib/gcc/arm-none-eabi/10.3.1/include/c++/backward"
+
 Index:
   Background: Build
-#如果以后加了新的模块或者新目录，只需要在 .clangd 的 CompileFlags.Add 里加一行 -I 路径就行了。

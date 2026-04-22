@@ -35,8 +35,8 @@ static void flash_zone_select(void) {
       break;
 
     case 0:
-      //! ?????????
-      if (g_newOTA_meta.magic == BOOT_STRUCT_MAGIC) {
+      if (g_newOTA_meta.magic == BOOT_STRUCT_MAGIC)
+     {
         APP_Sectors_Activate = APP_BACKUP_SECTOR;
       }
       break;
@@ -70,7 +70,7 @@ int32_t Boot_Flash_EraseApp(void)
       if (g_newOTA_meta.magic == BOOT_STRUCT_MAGIC)
       {
         HAL_FLASH_Lock();
-        return -1;
+        return 0;
       }
       /*根据写入的g_newOTA_meta.active_slot来决定删除哪个扇区*/
       flash_zone_select();

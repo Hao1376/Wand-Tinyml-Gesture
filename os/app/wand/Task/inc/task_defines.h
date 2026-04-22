@@ -5,7 +5,8 @@
 #include "queue.h"
 #include "semphr.h"
 #include "task.h"
-
+#include "comm_config.h"
+#include "logger.h"
 extern xTaskHandle xKeyTaskHandle;
 extern xTaskHandle xMPU6050TaskHandle;
 extern xTaskHandle xLedTaskHandle;
@@ -19,7 +20,7 @@ extern void App_KeyTask(void *argument);
 extern void App_MPU6050Task(void *argument);
 extern void App_LedTask(void *argument);
 extern void Collect_MPU6050_DataTask(void *argument);
-
+extern void GestureTask(void *argument);
 extern void RTOS_Init(void);
 
 #endif

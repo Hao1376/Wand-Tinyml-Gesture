@@ -54,7 +54,7 @@ int main(void)
     MX_USART1_UART_Init();// 初始化 printf 重定向到 UART
 
     printf("--- Enter Bootloader ---\r\n");
-
+    Boot_Jump_ToApp(ACTIVE_APP_ADDR);
     // 3. 如果强制 OTA，直接进入
     if (force_ota) 
     {

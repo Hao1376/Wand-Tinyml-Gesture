@@ -1,4 +1,0 @@
-C:/Users/shark/Desktop/Project/os/app/wand/Task/src/task_create.c:22:13:Task_create	24	static
-C:/Users/shark/Desktop/Project/os/app/wand/Task/src/task_create.c:51:13:Queue_Create	8	static
-C:/Users/shark/Desktop/Project/os/app/wand/Task/src/task_create.c:74:13:Semaphore_Create	8	static
-C:/Users/shark/Desktop/Project/os/app/wand/Task/src/task_create.c:101:6:RTOS_Init	8	static

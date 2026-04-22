@@ -41,11 +41,11 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-    if(GPIO_Pin == GPIO_PIN_0)
+    if(GPIO_Pin == GPIO_PIN_3)
     {
         //暂不作实现
     }
-    else if(GPIO_Pin == GPIO_PIN_1)
+    else if(GPIO_Pin == GPIO_PIN_4)
     {
       xSemaphoreGiveFromISR(xBinarySem_Key, &xHigherPriorityTaskWoken);
     }

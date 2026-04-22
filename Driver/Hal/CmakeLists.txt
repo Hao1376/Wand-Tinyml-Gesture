@@ -1,24 +1,6 @@
 
 get_property(Hal_Board_Config GLOBAL PROPERTY Hal_Board_Config_File)
-set(Hal_Src
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_uart.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_rcc.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_rcc_ex.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_flash.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_flash_ex.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_flash_ramfunc.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_gpio.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_dma_ex.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_dma.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_pwr.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_pwr_ex.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_cortex.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_tim.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_tim_ex.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/Src/stm32f4xx_hal_exti.c
-)
-
+file(GLOB Hal_Src "${CMAKE_CURRENT_SOURCE_DIR}/Src/*.c")
 add_library(Hal_Lib STATIC
     ${Hal_Src}
 )
@@ -28,9 +10,9 @@ target_include_directories(Hal_Lib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/Inc/Legacy
     ${CMAKE_CURRENT_SOURCE_DIR}/CMSIS/Device/ST/STM32F4xx/Include
     ${CMAKE_CURRENT_SOURCE_DIR}/CMSIS/Include
-    # stm32f4xx_hal_conf.h lives in board_config
+    ${CMAKE_CURRENT_SOURCE_DIR}/CMSIS/Include/m-profile
     ${Hal_Board_Config}
-    #${CMAKE_SOURCE_DIR}/app/wand/Hal_Core/Inc
+
 )
 
 target_compile_definitions(Hal_Lib PUBLIC

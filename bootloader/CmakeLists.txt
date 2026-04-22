@@ -11,6 +11,7 @@ add_executable(bootloader
     ${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/startup/startup_stm32f407xx.s
     ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Config/Src/syscalls.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Config/Src/stm32f4xx_it.c  # 中断处理直接编进 elf，确保符号覆盖
+    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Config/Src/sysmem.c
 )
 
 # 当可执行文件只包含 ASM 源代码时，CMake 可能会选择错误的链接器 。强制使用 C 链接器 (arm-none-eabi-gcc)，以便正确链接可执行文件，此处设置链接器语言为 C。

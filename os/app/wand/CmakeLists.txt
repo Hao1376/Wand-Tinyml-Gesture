@@ -28,6 +28,7 @@ file(GLOB_RECURSE DRIVER_PLATFORM_SRCS
 # ── 4. 设备模型层 (MPU6050 驱动) ───────────────────────────────────────────
 file(GLOB_RECURSE DEVICE_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/device/mpu6050/src/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/device/oled/src/*.c
 )
 
 # ── 5. 算法层 (IMU 姿态融合算法) ────────────────────────────────────────────
@@ -40,27 +41,13 @@ file(GLOB_RECURSE SERVICE_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/service/src/*.c
 )
 
-# ── 7. AI 引擎层 (NNoM 神经网络框架) ────────────────────────────────────────
-file(GLOB_RECURSE AI_PROCESS_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/AI_process/src/*.c
-)
-file(GLOB_RECURSE AI_NNOM_CORE_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/core/*.c
-)
-file(GLOB_RECURSE AI_NNOM_BACKENDS_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/backends/*.c
-)
-file(GLOB_RECURSE AI_NNOM_LAYERS_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/layers/*.c
-)
 
-# 使用 q15 定点后端时，排除 nnom_local.c (浮点版本)
-list(FILTER AI_NNOM_BACKENDS_SRCS EXCLUDE REGEX ".*nnom_local\\.c$[^q]")
+# ── 7. AI推理层 ───────────────────────────────────────────────────────────────
+# 注意：AI_process.cc 已移动到 tflmicro 库中编译（通过 tflm_Cortex_M4/CmakeLists.txt）
+# 这样它会被链接到 TFLM_FRAME (0x08060000)
+# 这里只保留非 TFLM 核心的辅助代码（如果有）
 
-# ── 8. AI 权重数据 ────────────────────────────────────────────────────────────
-file(GLOB_RECURSE AI_WEIGHTS_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/weights/*.c
-)
+
 
 # ── 合并所有源文件 ─────────────────────────────────────────────────────────────
 set(WAND_ALL_SRCS
@@ -71,11 +58,7 @@ set(WAND_ALL_SRCS
     ${DEVICE_SRCS}
     ${ALGORITHM_SRCS}
     ${SERVICE_SRCS}
-    ${AI_PROCESS_SRCS}
-    ${AI_NNOM_CORE_SRCS}
-    ${AI_NNOM_BACKENDS_SRCS}
-    ${AI_NNOM_LAYERS_SRCS}
-    ${AI_WEIGHTS_SRCS}
+    # AI_process.cc 已移至 tflmicro 库，不在这里编译
 )
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -110,6 +93,7 @@ target_include_directories(wand PRIVATE
 
     # --- 设备层: MPU6050 ---
     ${CMAKE_CURRENT_SOURCE_DIR}/device/mpu6050/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/device/oled/inc
 
     # --- 算法层 ---
     ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/inc
@@ -117,20 +101,14 @@ target_include_directories(wand PRIVATE
     # --- 服务层 ---
     ${CMAKE_CURRENT_SOURCE_DIR}/service/inc
 
-    # --- AI: NNoM 核心 ---
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/inc
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/inc/layers
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/port
-    #${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/core
-    #${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/backends
-   # ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/nnom/src/layers
+ # ══════════ AI: TensorFlow Lite Micro ══════════
+    # TFLM 应用代码头文件
+    ${CMAKE_CURRENT_SOURCE_DIR}/AI/inc
+    
 
-    # --- AI: 推理处理 ---
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/model/AI_process/inc
-
-    # --- AI: 权重数据头文件 (ota_data.h, weights.h 等) ---
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/weights
-    ${CMAKE_CURRENT_SOURCE_DIR}/ai/weights/baocun
+    # ★ tflmicro 库的 PUBLIC include 会自动传递,
+    #   但如果需要显式引用可以加:
+    ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4
 
     # --- 上层 HAL / CMSIS (从项目根目录引用) ---
     ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
@@ -155,24 +133,34 @@ target_compile_definitions(wand PRIVATE
 # ── 编译选项 ───────────────────────────────────────────────────────────────────
 target_compile_options(wand PRIVATE
     ${COMMON_COMPILE_OPTIONS}
+    -ffunction-sections
+    -fdata-sections
 )
 
 # ── 链接依赖库 ────────────────────────────────────────────────────────────────
 target_link_libraries(wand PRIVATE
     Hal_Lib          # STM32 HAL 驱动库
+    SEGGER
     os_rtos_lib      # FreeRTOS 库
     CMSISDSP         # CMSIS-DSP 数学库 (EKF / NNOM 需要)
+    # TFLM: 使用 --whole-archive 展开静态库，以便链接脚本可以放置到 TFLM_FRAME
+    -Wl,--whole-archive
+    tflmicro
+    -Wl,--no-whole-archive
+    stdc++
     m                # 数学库 (数学函数链接)
+
 )
 
 # ── 链接选项 (链接脚本 + Map 文件) ────────────────────────────────────────────
 # --specs=nano.specs 通常已在全局 CMAKE_EXE_LINKER_FLAGS 中注入, 此处不重复
 target_link_options(wand PRIVATE
+     -Wl,--gc-sections
     --specs=nosys.specs       # 使用 newlib-nano 的 nosys 规格 (无系统调用桩)
     -u _printf_float          # 未定义也保留 printf 浮点支持
     -T${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/linker/STM32F407XX_FLASH.ld   # 链接脚本
     -Wl,-Map=${CMAKE_BINARY_DIR}/wand.map   # 输出 Map 文件 (用于分析内存布局)
-    -Wl,--allow-multiple-definition          # ← 新增这一行！允许全局变量多重定义
+    #-Wl,--allow-multiple-definition          #
 )
 
 # ── 构建后命令 (elf → bin 固件 + 显示段大小) ────────────────────────────────

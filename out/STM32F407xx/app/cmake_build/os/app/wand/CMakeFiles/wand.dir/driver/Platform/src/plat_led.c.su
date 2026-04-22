@@ -1,3 +1,0 @@
-C:/Users/shark/Desktop/Project/os/app/wand/driver/Platform/src/plat_led.c:32:6:platform_leds_init	8	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/Platform/src/plat_led.c:45:6:LED_Process	16	static
-C:/Users/shark/Desktop/Project/os/app/wand/driver/Platform/src/plat_led.c:75:10:LED_Tick	16	static

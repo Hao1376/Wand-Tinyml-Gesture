@@ -1,0 +1,57 @@
+# =============================================================================
+# SEGGER — SystemView + RTT 调试库
+# =============================================================================
+# 提供 SystemView (实时系统行为可视化) 和 RTT (实时数据传输) 支持
+# 依赖: FreeRTOS (用于 SystemView 的 FreeRTOS 感知事件追踪)
+# =============================================================================
+
+# ── RTT 源文件 ────────────────────────────────────────────────────────────────
+file(GLOB_RECURSE SEGGER_RTT_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SEGGER_RTT.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SEGGER_RTT_printf.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SEGGER_RTT_Syscalls_GCC.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SEGGER_RTT_ASM_ARMv7M.S
+)
+
+# ── SystemView 源文件 ────────────────────────────────────────────────────────
+file(GLOB_RECURSE SEGGER_SYSVIEW_SRCS
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SEGGER_SYSVIEW.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SEGGER_SYSVIEW_Config_FreeRTOS.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/SEGGER_SYSVIEW_FreeRTOS.c
+)
+
+set(SEGGER_ALL_SRCS
+    ${SEGGER_RTT_SRCS}
+    ${SEGGER_SYSVIEW_SRCS}
+)
+
+# ── 静态库目标 ────────────────────────────────────────────────────────────────
+add_library(SEGGER STATIC ${SEGGER_ALL_SRCS})
+
+# 强制 C 链接语言（包含汇编文件 .S）
+set_target_properties(SEGGER PROPERTIES LINKER_LANGUAGE C)
+
+# ── 头文件路径 ────────────────────────────────────────────────────────────────
+target_include_directories(SEGGER PUBLIC
+    # SEGGER 自身头文件
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+    # FreeRTOS 头文件 (SystemView_FreeRTOS.h 需要)
+    ${CMAKE_SOURCE_DIR}/os/rtos/include
+    # 板级配置 (FreeRTOSConfig.h 在这里, 它会 include SEGGER_SYSVIEW_FreeRTOS.h)
+    ${CMAKE_SOURCE_DIR}/os/app/wand/board_config
+    # CMSIS (SEGGER_SYSVIEW_ConfDefaults.h 需要 Core Register 访问)
+    ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+)
+
+# ── 编译宏定义 ───────────────────────────────────────────────────────────────
+target_compile_definitions(SEGGER PRIVATE
+    ${COMMON_COMPILE_DEFINITIONS}
+    # STM32F407 Cortex-M4F
+    STM32F407xx
+    ARM_MATH_CM4
+)
+
+# ── 编译选项 ─────────────────────────────────────────────────────────────────
+target_compile_options(SEGGER PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)

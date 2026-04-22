@@ -3,7 +3,6 @@
 set(bootloader_driver_Src
     ${CMAKE_CURRENT_SOURCE_DIR}/boot_flash.c
     ${CMAKE_CURRENT_SOURCE_DIR}/transport_uart.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/uart_printf.c
 )
 
 add_library(bootloader_driver STATIC

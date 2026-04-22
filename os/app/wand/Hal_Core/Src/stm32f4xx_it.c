@@ -21,6 +21,7 @@
 #include "stm32f4xx_it.h"
 #include "stm32f4xx_hal.h"
 #include "stm32f4xx_hal_tim.h"
+#include "plat_i2c.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -60,7 +61,7 @@
 extern UART_HandleTypeDef huart1;
 extern UART_HandleTypeDef huart2;
 extern TIM_HandleTypeDef htim1;
-
+extern DMA_HandleTypeDef oled_i2c_hdma_tx;
 /* USER CODE BEGIN EV */
 
 /* USER CODE END EV */
@@ -89,7 +90,23 @@ void NMI_Handler(void)
 void HardFault_Handler(void)
 {
   /* USER CODE BEGIN HardFault_IRQn 0 */
+  volatile uint32_t cfsr  = SCB->CFSR;
+  volatile uint32_t hfsr  = SCB->HFSR;
+  volatile uint32_t bfar  = SCB->BFAR;
+  volatile uint32_t mmfar = SCB->MMFAR;
 
+  /* 从栈帧中提取 PC：LR bit2=0 用 MSP, bit2=1 用 PSP */
+  uint32_t sp;
+  __asm volatile ("TST LR, #4     \n"
+                  "ITE EQ         \n"
+                  "MRSEQ %0, MSP  \n"
+                  "MRSNE %0, PSP  \n"
+                  : "=r" (sp));
+  volatile uint32_t fault_pc  = sp + 24; /* 栈帧偏移 6*4 = PC 位置 */
+  volatile uint32_t fault_lr  = sp + 28; /* 栈帧偏移 7*4 = LR 位置 */
+  volatile uint32_t r0_val    = sp;
+
+  __BKPT(0); /* 断点：调试器会停在这里，查看上面所有变量 */
   /* USER CODE END HardFault_IRQn 0 */
   while (1)
   {
@@ -165,16 +182,7 @@ void DebugMon_Handler(void)
 /**
  * @brief Handles EXTI line0 interrupt.  (KEY_D0 备用 / KEY_D1 对应)
  */
-void EXTI0_IRQHandler(void)
-{
-  HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_0);
-}
 
-
-void EXTI1_IRQHandler(void)
-{
-  HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_1);
-}
 /**
   * @brief This function handles EXTI line3 interrupt.
   */
@@ -246,5 +254,14 @@ void USART2_IRQHandler(void)
 }
 
 /* USER CODE BEGIN 1 */
+void DMA1_Stream4_IRQHandler(void)
+{
+    /* USER CODE BEGIN DMA1_Stream4_IRQn 0 */
 
+    /* USER CODE END DMA1_Stream4_IRQn 0 */
+// 🆕 调用 HAL 的 DMA 处理
+    /* USER CODE BEGIN DMA1_Stream4_IRQn 1 */
+
+    /* USER CODE END DMA1_Stream4_IRQn 1 */
+}
 /* USER CODE END 1 */

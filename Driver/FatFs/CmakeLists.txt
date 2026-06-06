@@ -1,0 +1,21 @@
+
+
+# FatFs 核心库（路径使用小写 src，与实际目录一致）
+file(GLOB FatFs_src "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+
+add_library(FatFs_Lib STATIC
+    ${FatFs_src}
+)
+
+target_include_directories(FatFs_Lib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/inc
+)
+
+target_compile_definitions(FatFs_Lib PUBLIC
+    ${COMMON_COMPILE_DEFINITIONS}
+)
+
+target_compile_options(FatFs_Lib PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+

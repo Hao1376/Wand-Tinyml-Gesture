@@ -1,55 +1,74 @@
+# ── 共享库声明 ──
+shared_static_library(Hal_Lib
+    SOURCE_DIR      ${CMAKE_SOURCE_DIR}/Driver/Hal
+    HAL_CONFIG_DIR  ${CMAKE_SOURCE_DIR}/Driver/Hal    # ★ 编译时用全量 hal_conf.h
+    INCLUDES
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc/Legacy
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include/m-profile
+        ${CMAKE_CURRENT_LIST_DIR}/board_config     
+    DEFINITIONS
+        USE_HAL_DRIVER
+        ${PROJECT_BOARD_NAME}
+)
+
+shared_static_library(CMSISDSP
+    SOURCE_DIR  ${CMAKE_SOURCE_DIR}/Driver/CMSIS-DSP
+    INCLUDES
+        ${CMAKE_SOURCE_DIR}/Driver/CMSIS-DSP/Include
+        ${CMAKE_SOURCE_DIR}/Driver/CMSIS-DSP/Include/dsp
+        ${CMAKE_SOURCE_DIR}/Driver/CMSIS-DSP/PrivateInclude
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+    DEFINITIONS
+        ARM_MATH_CM4
+        ARM_MATH_DSP
+    COMPILE_OPTIONS -Og        # ★ 新增：GCC 15.2.1 ICE 绕过
+)
+#target_compile_options(CMSISDSP PRIVATE -O1 )  # 测试出来的问题，必须要O0
+shared_static_library(tflmicro
+    SOURCE_DIR  ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4
+    INCLUDES
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/tensorflow
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/third_party
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/third_party/ruy
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/third_party/cmsis_nn
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/third_party/cmsis_nn/Include
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/third_party/flatbuffers/include
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/third_party/gemmlowp
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/third_party/kissfft
+        ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4/signal
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
+        ${CMAKE_SOURCE_DIR}/os/app/wand/AI/inc
+    DEFINITIONS
+        TF_LITE_STATIC_MEMORY
+        TFLITE_CORRECT_SIZE_DETECTION
+        CMSIS_NN
+    COMPILE_OPTIONS -O2        # 加快速度 优化体积
+)
+
+
+
+
 # =============================================================================
-# wand — 智能魔杖应用层 (Wand Application)
-# =============================================================================
-# 基于平台: STM32F407 + FreeRTOS + NNoM (轻量级神经网络推理框架)
-# 输出产物: app.elf / app.bin / app.map
-# =============================================================================
 
-cmake_minimum_required(VERSION 3.16)
-
-# ── 1. HAL 核心层 (STM32 启动、中断、HAL MSP、系统初始化) ──────────────────
-file(GLOB_RECURSE HAL_CORE_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Core/Src/*.c
-)
-
-# ── 2. 任务层 (FreeRTOS 应用任务) ────────────────────────────────────────────
-file(GLOB_RECURSE TASK_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/Task/src/*.c
-)
-
-# ── 3. 设备驱动层 (BSP 平台抽象 + 外设驱动) ────────────────────────────────
-file(GLOB_RECURSE DRIVER_BSP_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/driver/bsp/src/*.c
-)
-file(GLOB_RECURSE DRIVER_PLATFORM_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/driver/Platform/src/*.c
-)
-
-# ── 4. 设备模型层 (MPU6050 驱动) ───────────────────────────────────────────
+# ── 1~6 层源文件收集（保持不变）──
+file(GLOB_RECURSE HAL_CORE_SRCS    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Core/Src/*.c)
+file(GLOB_RECURSE TASK_SRCS        ${CMAKE_CURRENT_SOURCE_DIR}/Task/src/*.c)
+file(GLOB_RECURSE DRIVER_BSP_SRCS  ${CMAKE_CURRENT_SOURCE_DIR}/driver/bsp/src/*.c)
+file(GLOB_RECURSE DRIVER_PLATFORM_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/driver/Platform/src/*.c)
 file(GLOB_RECURSE DEVICE_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/device/mpu6050/src/*.c
     ${CMAKE_CURRENT_SOURCE_DIR}/device/oled/src/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/device/SPI_Flash/src/*.c
 )
+file(GLOB_RECURSE ALGORITHM_SRCS   ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/src/*.c)
+file(GLOB_RECURSE SERVICE_SRCS     ${CMAKE_CURRENT_SOURCE_DIR}/service/src/*.c)
 
-# ── 5. 算法层 (IMU 姿态融合算法) ────────────────────────────────────────────
-file(GLOB_RECURSE ALGORITHM_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/src/*.c
-)
-
-# ── 6. 服务层 (日志、OTA 触发等公共服务) ────────────────────────────────────
-file(GLOB_RECURSE SERVICE_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/service/src/*.c
-)
-
-
-# ── 7. AI推理层 ───────────────────────────────────────────────────────────────
-# 注意：AI_process.cc 已移动到 tflmicro 库中编译（通过 tflm_Cortex_M4/CmakeLists.txt）
-# 这样它会被链接到 TFLM_FRAME (0x08060000)
-# 这里只保留非 TFLM 核心的辅助代码（如果有）
-
-
-
-# ── 合并所有源文件 ─────────────────────────────────────────────────────────────
 set(WAND_ALL_SRCS
     ${HAL_CORE_SRCS}
     ${TASK_SRCS}
@@ -58,115 +77,73 @@ set(WAND_ALL_SRCS
     ${DEVICE_SRCS}
     ${ALGORITHM_SRCS}
     ${SERVICE_SRCS}
-    # AI_process.cc 已移至 tflmicro 库，不在这里编译
 )
 
-# ════════════════════════════════════════════════════════════════════════════════
-# ── 可执行目标 (输出 elf → bin + map) ────────────────────────────────────────
-# ════════════════════════════════════════════════════════════════════════════════
+# ── 可执行目标 ──
 add_executable(wand
-    # 汇编启动文件 (必须放在最前面, 作为入口)
     ${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/stratup/startup_stm32f407xx.s
-    # 所有 C 源文件
     ${WAND_ALL_SRCS}
 )
-
-# 强制使用 C 链接器 (因为启动文件是汇编, CMake 可能误判为 C++/ASM)
 set_target_properties(wand PROPERTIES LINKER_LANGUAGE C)
 
-# ── 头文件包含路径 ─────────────────────────────────────────────────────────────
+# ── 头文件 ──
 target_include_directories(wand PRIVATE
-    # --- HAL Core ---
     ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Core/Inc
-
-    # --- 板级配置 (FreeRTOSConfig.h, hal_conf.h 等) ---
     ${CMAKE_CURRENT_SOURCE_DIR}/board_config
-
-    # --- 任务层 ---
     ${CMAKE_CURRENT_SOURCE_DIR}/Task/inc
-
-    # --- 驱动层: BSP ---
     ${CMAKE_CURRENT_SOURCE_DIR}/driver/bsp/inc
-
-    # --- 驱动层: 平台抽象 ---
     ${CMAKE_CURRENT_SOURCE_DIR}/driver/Platform/inc
-
-    # --- 设备层: MPU6050 ---
     ${CMAKE_CURRENT_SOURCE_DIR}/device/mpu6050/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/device/oled/inc
-
-    # --- 算法层 ---
+    ${CMAKE_CURRENT_SOURCE_DIR}/device/SPI_Flash/inc
+    ${CMAKE_SOURCE_DIR}/Driver/FatFs/inc
     ${CMAKE_CURRENT_SOURCE_DIR}/algorithm/inc
-
-    # --- 服务层 ---
     ${CMAKE_CURRENT_SOURCE_DIR}/service/inc
-
- # ══════════ AI: TensorFlow Lite Micro ══════════
-    # TFLM 应用代码头文件
     ${CMAKE_CURRENT_SOURCE_DIR}/AI/inc
-    
-
-    # ★ tflmicro 库的 PUBLIC include 会自动传递,
-    #   但如果需要显式引用可以加:
     ${CMAKE_SOURCE_DIR}/Driver/tflm_Cortex_M4
-
-    # --- 上层 HAL / CMSIS (从项目根目录引用) ---
     ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
     ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc/Legacy
     ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
     ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
-
-    # --- CMSIS-DSP (arm_math.h) ---
     ${CMAKE_SOURCE_DIR}/Driver/CMSIS-DSP/Include
-
-    # --- FreeRTOS ---
     ${CMAKE_SOURCE_DIR}/os/rtos/include
 )
 
-# ── 编译宏定义 ─────────────────────────────────────────────────────────────────
+# ── 编译宏：去掉 USE_STDPERIPH_DRIVER 和重复的 STM32F407xx ──
 target_compile_definitions(wand PRIVATE
     ${COMMON_COMPILE_DEFINITIONS}
-    USE_STDPERIPH_DRIVER
-    STM32F407xx
 )
 
-# ── 编译选项 ───────────────────────────────────────────────────────────────────
+# ── 编译选项 ──
 target_compile_options(wand PRIVATE
     ${COMMON_COMPILE_OPTIONS}
-    -ffunction-sections
-    -fdata-sections
 )
 
-# ── 链接依赖库 ────────────────────────────────────────────────────────────────
+# ── 链接依赖：修复顺序，Hal_Lib 放在 whole-archive 块之后 ──
 target_link_libraries(wand PRIVATE
-    Hal_Lib          # STM32 HAL 驱动库
     SEGGER
-    os_rtos_lib      # FreeRTOS 库
-    CMSISDSP         # CMSIS-DSP 数学库 (EKF / NNOM 需要)
-    # TFLM: 使用 --whole-archive 展开静态库，以便链接脚本可以放置到 TFLM_FRAME
+    os_rtos_lib
+    CMSISDSP
+    FatFs_Lib
     -Wl,--whole-archive
     tflmicro
     -Wl,--no-whole-archive
+    Hal_Lib          # 放在 tflmicro 后面，确保 tflmicro 能解析 HAL 符号
     stdc++
-    m                # 数学库 (数学函数链接)
-
+    m
 )
 
-# ── 链接选项 (链接脚本 + Map 文件) ────────────────────────────────────────────
-# --specs=nano.specs 通常已在全局 CMAKE_EXE_LINKER_FLAGS 中注入, 此处不重复
+# ── 链接选项 ──
 target_link_options(wand PRIVATE
-     -Wl,--gc-sections
-    --specs=nosys.specs       # 使用 newlib-nano 的 nosys 规格 (无系统调用桩)
-    -u _printf_float          # 未定义也保留 printf 浮点支持
-    -T${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/linker/STM32F407XX_FLASH.ld   # 链接脚本
-    -Wl,-Map=${CMAKE_BINARY_DIR}/wand.map   # 输出 Map 文件 (用于分析内存布局)
-    #-Wl,--allow-multiple-definition          #
+    -Wl,--gc-sections
+    --specs=nosys.specs
+    -u _printf_float
+    -T${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/linker/f407_app_wand.ld
+    -Wl,-Map=${OUTPUT_DIR}/wand.map
 )
 
-# ── 构建后命令 (elf → bin 固件 + 显示段大小) ────────────────────────────────
+# ── 构建后 ──
 add_custom_command(TARGET wand POST_BUILD
-    # 由 elf 转出二进制固件 (用于烧录)
-    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:wand> ${CMAKE_BINARY_DIR}/wand.bin
-    # 显示各段大小 (.text / .data / .bss), 方便查看 RAM/ROM 占用
-    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:wand>
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:wand> ${OUTPUT_DIR}/wand.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:wand> > ${OUTPUT_DIR}/wand.size
 )

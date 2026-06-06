@@ -1,4 +1,8 @@
 add_subdirectory(SEGGER)
 add_subdirectory(app)
 add_subdirectory(rtos)
+# FatFs 文件系统库（Driver/FatFs）
+add_subdirectory(${CMAKE_SOURCE_DIR}/Driver/FatFs ${CMAKE_BINARY_DIR}/Driver/FatFs)
+
+
 

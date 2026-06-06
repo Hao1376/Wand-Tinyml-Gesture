@@ -48,28 +48,29 @@ static void send_status_frame(uint8_t status)
 /*  HEAD+CMD+DATA_LEN+DATA+CRC+TAIL(1+1+1+64+1+1)   */
 static int parse_frame(const uint8_t *buf, uint16_t len)
 {
-    /* 最小帧: HEAD + CMD + LEN(0) + CRC + TAIL = 5字节 */
+    /* 检验包头 包尾 和 长度最起码得比最小帧一样*/
     if (len < 5)
         return BOOT_ERROR;
     if (buf[0] != FRAME_HEAD)
-        return BOOT_ERROR;
+      return BOOT_ERROR;
     if (buf[len - 1] != FRAME_TAIL)
         return BOOT_ERROR;
 
     uint8_t cmd = buf[1];
     uint8_t data_len = buf[2];
 
-    /* 验证长度一致性 */
+    /*算一下长度是不是对的*/
     if ((uint16_t)(5 + data_len) != len)
         return BOOT_ERROR;
 
-    /* CRC校验: 覆盖 CMD + LEN + DATA */
+    /* 算一下ota来的包CRC8是不是对的 */
     uint8_t expected_crc = crc8(&buf[1], 2 + data_len);
     uint8_t actual_crc = buf[3 + data_len];
     if (expected_crc != actual_crc)
         return BOOT_ERROR;
 
     /* 提交命令 */
+    // todo：这里有点不理解
     if (!cmd_pending && ota_status == OTA_STATUS_READY)
     {
         cmd_code = cmd;
@@ -95,21 +96,23 @@ static int parse_frame(const uint8_t *buf, uint16_t len)
 // 初始化全局状态，启动OTA接收（DMA/IT）
 void Transport_Init(void)
 {
-  ota_status = OTA_STATUS_READY;
-  cmd_pending = 0;
-  rx_complete = 0;
-  rx_len = 0;
+    ota_status = OTA_STATUS_READY;
+    cmd_pending = 0;
+    rx_complete = 0;
+    rx_len = 0;
 
-  MX_DMA_Init();
-  MX_USART2_UART_Init();
+    MX_DMA_Init();
+    MX_USART2_UART_Init();
 
-  if (HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_buf, FRAME_MAX_SIZE) != HAL_OK) {}
-  // 防止发送较大数据发生传输一半就中断了
-  __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
+    if (HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_buf, FRAME_MAX_SIZE) != HAL_OK) {}
+    // 防止发送较大数据发生传输一半就中断了
+    __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
 }
 
-void Transport_DeInit(void) {
+void Transport_DeInit(void)
+{
     HAL_UART_DeInit(&huart2);
+    HAL_UART_DeInit(&huart1);
 }
 
 uint8_t Transport_Poll(OTA_Command_t *cmd)
@@ -142,8 +145,12 @@ uint8_t Transport_Poll(OTA_Command_t *cmd)
     cmd_pending = 0;
     return BOOT_OK;
 }
-
-void Transport_SetStatus(uint8_t status)
+/**
+ * @brief 应答帧发送函数
+ * 
+ * @param status 
+ */
+void Transport_SetStatus(OTA_Status_t status)
 {
     ota_status = status;
     /* UART主动模式: 每次状态变化立即发送应答帧 */

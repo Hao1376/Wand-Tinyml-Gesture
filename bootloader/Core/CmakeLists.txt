@@ -19,6 +19,7 @@ target_include_directories(bootloader_Core PUBLIC
 
 target_compile_options(bootloader_Core PRIVATE
     ${COMMON_COMPILE_OPTIONS}
+    -O0     #bootloader 必须零优化，否则跳转会乱
 )
 
 target_compile_definitions(bootloader_Core PRIVATE

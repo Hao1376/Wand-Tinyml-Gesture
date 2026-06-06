@@ -17,11 +17,6 @@ void MX_FREERTOS_Init(void);
 int main(void)
 {
     DEBUG_EVENT_t debug = EVENT_OK;
-    FLASH->ACR = 0x00000000; // 关闭所有预取、缓存
-    /*中断向量表 */
-    SCB->VTOR = 0x08020000;
-    __DSB();
-    __ISB();
     /*硬件初始化 */
     HAL_Init();
     SystemClock_Config();
@@ -30,6 +25,7 @@ int main(void)
     platform_uart_init();
     platform_leds_init();
     MPU6050_Init();
+    OLED_Init();
     /*算法初始化*/
     EKF_Init();
     /*OS与探测器初始化*/
@@ -41,14 +37,12 @@ int main(void)
     /*bootloader初始化*/
     App_UART_BootTrigger_Init();
     /*启动调度器 */
-    //GestureInference_Init();
     vTaskStartScheduler();
 
     while (1)
     {
       /*不应该运行到这里的哦 Ciallo～(∠・ω< )⌒★*/
     }
-
 }
 /* ======================== =====================系统配置 ======================================================================== */
 void Error_Handler(void)
@@ -109,4 +103,5 @@ void assert_failed(uint8_t *file, uint32_t line)
 {
 
 }
-#endif 
+#endif
+

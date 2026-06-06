@@ -1,153 +1,100 @@
-/*
-******************************************************************************
-**
-
-**  File        : LinkerScript.ld
-**
-**  Author		: STM32CubeMX
-**
-**  Abstract    : Linker script for STM32F407VETx series
-**                512Kbytes FLASH and 192Kbytes RAM
-**
-**                Set heap size, stack size and stack location according
-**                to application requirements.
-**
-**                Set memory bank area and size if external memory is used.
-**
-**  Target      : STMicroelectronics STM32
-**
-**  Distribution: The file is distributed “as is,” without any warranty
-**                of any kind.
-**
-*****************************************************************************
-** @attention
-**
-** <h2><center>&copy; COPYRIGHT(c) 2025 STMicroelectronics</center></h2>
-**
-** Redistribution and use in source and binary forms, with or without modification,
-** are permitted provided that the following conditions are met:
-**   1. Redistributions of source code must retain the above copyright notice,
-**      this list of conditions and the following disclaimer.
-**   2. Redistributions in binary form must reproduce the above copyright notice,
-**      this list of conditions and the following disclaimer in the documentation
-**      and/or other materials provided with the distribution.
-**   3. Neither the name of STMicroelectronics nor the names of its contributors
-**      may be used to endorse or promote products derived from this software
-**      without specific prior written permission.
-**
-** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-** AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-** IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-** FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-** DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-** SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-** CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-** OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-** OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-**
-*****************************************************************************
-*/
-
-/* Entry Point */
 ENTRY(Reset_Handler)
 
-/* Specify the memory areas */
+
 MEMORY
 {
-RAM          (xrw) : ORIGIN = 0x20000000, LENGTH = 127K
-RESERVED_RAM (rw)  : ORIGIN = 0x2001FC00, LENGTH = 1K
-CCMRAM       (xrw) : ORIGIN = 0x10000000, LENGTH = 64K
-FLASH        (rx)  : ORIGIN = 0x08000000, LENGTH = 32K
-METADATA     (rx)  : ORIGIN = 0x08008000, LENGTH = 16K
+  RAM           (xrw) : ORIGIN = 0x20000000, LENGTH = 127K
+  RESERVED_RAM  (rw)  : ORIGIN = 0x2001FC00, LENGTH = 1K
+  CCMRAM        (xrw) : ORIGIN = 0x10000000, LENGTH = 64K   /* 推理数组 */
+  BOOTLOADER    (rx)  : ORIGIN = 0x08000000, LENGTH = 32K   /*BOOTLOADER引导区*/
+  METADATA      (rx)  : ORIGIN = 0x08008000, LENGTH = 16K   /*OTA结构体*/
+  ERROR_MAIN    (rx)  : ORIGIN = 0x0800C000, LENGTH = 16K   /*AB区均失效的备用运行*/
+  WEIGHTS       (rx)  : ORIGIN = 0x08010000, LENGTH = 64K   /*权重文件*/
+  APP_A         (rx)  : ORIGIN = 0x08020000, LENGTH = 128K  /*APP A区*/
+  APP_B         (rx)  : ORIGIN = 0x08040000, LENGTH = 128K  /*APP B区*/
+  TFLM_FRAME    (rx)  : ORIGIN = 0x08060000, LENGTH = 128K  /*AI推理*/
 }
 
-/* Highest address of the user mode stack */
+
 _estack = ORIGIN(RAM) + LENGTH(RAM);
 _sstack = _estack - _Min_Stack_Size;
-/* Generate a link error if heap and stack don't fit into RAM */
-_Min_Heap_Size = 0x400;      /* required amount of heap  */
-_Min_Stack_Size = 0x400; /* required amount of stack */
 
-/* Define output sections */
+_Min_Heap_Size = 0x400;     
+_Min_Stack_Size = 0x400;
+
+
 SECTIONS
 {
-  /* The startup code goes first into FLASH */
+
   .isr_vector :
   {
     . = ALIGN(4);
-    KEEP(*(.isr_vector)) /* Startup code */
+    KEEP(*(.isr_vector)) 
     . = ALIGN(4);
-  } >FLASH
+  } >BOOTLOADER
 
-  /* The program code and other data goes into FLASH */
+
   .text :
   {
     . = ALIGN(4);
-    *(.text)           /* .text sections (code) */
-    *(.text*)          /* .text* sections (code) */
-    *(.glue_7)         /* glue arm to thumb code */
-    *(.glue_7t)        /* glue thumb to arm code */
+    *(.text)         
+    *(.text*)         
+    *(.glue_7)      
+    *(.glue_7t)      
     *(.eh_frame)
 
     KEEP (*(.init))
     KEEP (*(.fini))
 
     . = ALIGN(4);
-    _etext = .;        /* define a global symbols at end of code */
-  } >FLASH
+    _etext = .;       
+  } >BOOTLOADER
 
-  /* Constant data goes into FLASH */
+
   .rodata :
   {
     . = ALIGN(4);
-    *(.rodata)         /* .rodata sections (constants, strings, etc.) */
-    *(.rodata*)        /* .rodata* sections (constants, strings, etc.) */
+    *(.rodata)        
+    *(.rodata*)    
     . = ALIGN(4);
-  } >FLASH
+  } >BOOTLOADER
 
   _siccmram = LOADADDR(.ccmram);
 
-  /* CCM-RAM section
-  *
-  * IMPORTANT NOTE!
-  * If initialized variables will be placed in this section,
-  * the startup code needs to be modified to copy the init-values.
-  */
+
   .ccmram :
   {
     . = ALIGN(4);
-    _sccmram = .;       /* create a global symbol at ccmram start */
+    _sccmram = .;       
     *(.ccmram)
     *(.ccmram*)
 
     . = ALIGN(4);
-    _eccmram = .;       /* create a global symbol at ccmram end */
-  } >CCMRAM AT> FLASH
+    _eccmram = .;       
+  } >CCMRAM AT> BOOTLOADER
 
-  /* used by the startup to initialize data */
+
   _sidata = LOADADDR(.data);
 
-  /* Initialized data sections goes into RAM, load LMA copy after code */
   .data :
   {
     . = ALIGN(4);
-    _sdata = .;        /* create a global symbol at data start */
-    *(.data)           /* .data sections */
-    *(.data*)          /* .data* sections */
-    *(.RamFunc)        /* .RamFunc sections */
-    *(.RamFunc*)       /* .RamFunc* sections */
-    *(.tdata .tdata.* .gnu.linkonce.td.*)  /* TLS data 合并到 .data */
+    _sdata = .;       
+    *(.data)         
+    *(.data*)         
+    *(.RamFunc)      
+    *(.RamFunc*)      
+    *(.tdata .tdata.* .gnu.linkonce.td.*) 
 
     . = ALIGN(4);
-    _edata = .;        /* define a global symbol at data end */
+    _edata = .;        
     PROVIDE(__data_end = .);
-  } >RAM AT> FLASH
+  } >RAM AT> BOOTLOADER
 
-  /* 删除独立的 .tdata 段，避免 _edata 位置错误 */
 
-/* Metadata 段：不初始化（NOLOAD），运行时写入 */
-.metadata (NOLOAD) :
+
+
+.metadata 0x08008000 :AT(0x08008000)
 {
     . = ALIGN(4);
     KEEP(*(.metadata))
@@ -167,7 +114,7 @@ SECTIONS
   PROVIDE( __data_source = LOADADDR(.data) );
   PROVIDE( __data_source_end = __tdata_source_end );
   PROVIDE( __data_source_size = __data_source_end - __data_source );
-  /* Uninitialized data section */
+
   .tbss (NOLOAD) : ALIGN(4)
   {
      /* This is used by the startup in order to initialize the .bss secion */
@@ -226,7 +173,7 @@ SECTIONS
 
 
 
-  /* Remove information from the standard libraries */
+
 
 
 }

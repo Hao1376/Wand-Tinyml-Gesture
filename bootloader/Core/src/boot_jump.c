@@ -35,7 +35,7 @@ void Boot_Jump_ToApp(uint32_t app_address)
       __HAL_RCC_I2C1_FORCE_RESET();
       __HAL_RCC_I2C1_RELEASE_RESET();*/
 
-    /* 2. 复位GPIO */
+    /* 2. 复位GPIO 高阻态模式 */
     GPIO_InitTypeDef gpio_analog = {0};
     gpio_analog.Mode = GPIO_MODE_ANALOG;
     gpio_analog.Pull = GPIO_NOPULL;
@@ -121,4 +121,17 @@ int32_t Boot_Jump_ValidateApp(uint32_t app_address)
         return BOOT_ERROR;
     }
     return BOOT_OK;
+}
+
+void JUMP_TO_MINI_SYSTEM(void)
+{
+    ACTIVE_APP_ADDR=ERROR_MAIN_START_ADDR;
+    ACTIVE_APP_SIZE=ERROR_MAIN_SIZE;
+    if (Boot_Jump_ValidateApp(ERROR_MAIN_START_ADDR) == BOOT_OK)
+    {
+        printf("Do not have correct struct, Enter minimum functional system \r\n");
+        Boot_Jump_ToApp(ERROR_MAIN_START_ADDR);
+    }
+    printf("ERROR Enter minimum functional system\r\n");
+    
 }

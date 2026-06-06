@@ -52,6 +52,11 @@ static void BSP_To_HAL_Config(BSP_GPIO_Mode_t mode, GPIO_InitTypeDef *config) {
     config->Mode = GPIO_MODE_ANALOG;
     config->Pull = GPIO_NOPULL;
     break;
+  case BSP_GPIO_MODE_AF_PP:
+    config->Mode = GPIO_MODE_AF_PP;
+    config->Pull = GPIO_NOPULL;
+    config->Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    break;
   case BSP_GPIO_MODE_AF_OD:
     config->Mode = GPIO_MODE_AF_OD;
     config->Pull = GPIO_PULLUP;
@@ -88,8 +93,8 @@ void BSP_GPIO_Init(BSP_GPIO *gpio, BSP_GPIO_Mode_t mode)
           (unsigned long)RCC->AHB1ENR);
     
     BSP_To_HAL_Config(mode, &init);
-    if (gpio->alternate > 0 && (mode == BSP_GPIO_MODE_AF_OD))
-    {  // 以后还可以加 AF_PP 等
+    if (gpio->alternate > 0 && (mode == BSP_GPIO_MODE_AF_PP || mode == BSP_GPIO_MODE_AF_OD))
+    {
         init.Alternate = gpio->alternate;
     }
     LOG_D("BSP_GPIO_Init: about to call HAL_GPIO_Init, Mode=0x%X Alt=%u "

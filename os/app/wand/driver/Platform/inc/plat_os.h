@@ -6,6 +6,6 @@
 #include "stm32f4xx_hal.h"
 #include "ota_trigger.h"
 #include "semphr.h"
-
+extern volatile uint32_t last_time;
 
 #endif

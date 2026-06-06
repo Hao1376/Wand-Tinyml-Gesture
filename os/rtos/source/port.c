@@ -512,22 +512,19 @@ void xPortSysTickHandler( void )
 	uint32_t ulReloadValue, ulCompleteTickPeriods, ulCompletedSysTickDecrements;
 	TickType_t xModifiableIdleTime;
 
-		/* Make sure the SysTick reload value does not overflow the counter. */
+		/* 限制睡眠时间，systick是24位计数器，所以说防止溢出 */
 		if( xExpectedIdleTime > xMaximumPossibleSuppressedTicks )
 		{
 			xExpectedIdleTime = xMaximumPossibleSuppressedTicks;
 		}
 
-		/* Stop the SysTick momentarily.  The time the SysTick is stopped for
-		is accounted for as best it can be, but using the tickless mode will
-		inevitably result in some tiny drift of the time maintained by the
-		kernel with respect to calendar time. */
+		/* 关掉 SysTick计数器（但计数器还在跑，只是不再产生中断） */
 		portNVIC_SYSTICK_CTRL_REG &= ~portNVIC_SYSTICK_ENABLE_BIT;
 
-		/* Calculate the reload value required to wait xExpectedIdleTime
-		tick periods.  -1 is used because this code will execute part way
-		through one of the tick periods. */
+		/* 计算要设的新重装载值 */
+        // 当前计数器的值 + (每个 tick 的计数值) × (剩下的 tick 数 - 1)
 		ulReloadValue = portNVIC_SYSTICK_CURRENT_VALUE_REG + ( ulTimerCountsForOneTick * ( xExpectedIdleTime - 1UL ) );
+        /*// 减去补偿值（防止进睡眠和出睡眠的开销导致时间算多了）*/
 		if( ulReloadValue > ulStoppedTimerCompensation )
 		{
 			ulReloadValue -= ulStoppedTimerCompensation;
@@ -535,46 +532,49 @@ void xPortSysTickHandler( void )
 
 		/* Enter a critical section but don't use the taskENTER_CRITICAL()
 		method as that will mask interrupts that should exit sleep mode. */
+        /*关闭全局中断，taskENTER_CRITICAL() 会屏蔽所有中断，包括可以用来唤醒 CPU 的中断（如UART、按键）这里用的是 直接关 IRQ，但 保留 SysTick 和 PendSV 的中断使能位，这样它们仍然可以唤醒 CPU*/
 		__asm volatile( "cpsid i" ::: "memory" );
 		__asm volatile( "dsb" );
 		__asm volatile( "isb" );
 
-		/* If a context switch is pending or a task is waiting for the scheduler
-		to be unsuspended then abandon the low power entry. */
+		/* 是否有 上下文切换正在挂起（比如 PendSV 还没执行）→ 不能睡
+            是否有任务正在等待调度器解除挂起 → 不能睡
+            如果都不能睡，返回 eAbortSleep */
 		if( eTaskConfirmSleepModeStatus() == eAbortSleep )
 		{
 			/* Restart from whatever is left in the count register to complete
 			this tick period. */
-			portNVIC_SYSTICK_LOAD_REG = portNVIC_SYSTICK_CURRENT_VALUE_REG;
+			portNVIC_SYSTICK_LOAD_REG = portNVIC_SYSTICK_CURRENT_VALUE_REG;// 保持当前余量
 
 			/* Restart SysTick. */
-			portNVIC_SYSTICK_CTRL_REG |= portNVIC_SYSTICK_ENABLE_BIT;
+			portNVIC_SYSTICK_CTRL_REG |= portNVIC_SYSTICK_ENABLE_BIT;// 重启
 
 			/* Reset the reload register to the value required for normal tick
 			periods. */
-			portNVIC_SYSTICK_LOAD_REG = ulTimerCountsForOneTick - 1UL;
+			portNVIC_SYSTICK_LOAD_REG = ulTimerCountsForOneTick - 1UL;// 设回1ms
 
 			/* Re-enable interrupts - see comments above the cpsid instruction()
 			above. */
-			__asm volatile( "cpsie i" ::: "memory" );
+			__asm volatile( "cpsie i" ::: "memory" );// 开中断
 		}
 		else
 		{
 			/* Set the new reload value. */
-			portNVIC_SYSTICK_LOAD_REG = ulReloadValue;
+			portNVIC_SYSTICK_LOAD_REG = ulReloadValue;//装新值
 
 			/* Clear the SysTick count flag and set the count value back to
 			zero. */
-			portNVIC_SYSTICK_CURRENT_VALUE_REG = 0UL;
+			portNVIC_SYSTICK_CURRENT_VALUE_REG = 0UL;//从0开始数
 
 			/* Restart SysTick. */
-			portNVIC_SYSTICK_CTRL_REG |= portNVIC_SYSTICK_ENABLE_BIT;
+			portNVIC_SYSTICK_CTRL_REG |= portNVIC_SYSTICK_ENABLE_BIT;//重启
 
 			/* Sleep until something happens.  configPRE_SLEEP_PROCESSING() can
 			set its parameter to 0 to indicate that its implementation contains
 			its own wait for interrupt or wait for event instruction, and so wfi
 			should not be executed again.  However, the original expected idle
 			time variable must remain unmodified, so a copy is taken. */
+            //进入睡眠
 			xModifiableIdleTime = xExpectedIdleTime;
 			configPRE_SLEEP_PROCESSING( xModifiableIdleTime );
 			if( xModifiableIdleTime > 0 )
@@ -614,6 +614,7 @@ void xPortSysTickHandler( void )
 			correct for the entire expected idle time) or if the SysTick is yet
 			to count to zero (in which case an interrupt other than the SysTick
 			must have brought the system out of sleep mode). */
+            //是 SysTick 唤醒的
 			if( ( portNVIC_SYSTICK_CTRL_REG & portNVIC_SYSTICK_COUNT_FLAG_BIT ) != 0 )
 			{
 				uint32_t ulCalculatedLoadValue;
@@ -622,6 +623,7 @@ void xPortSysTickHandler( void )
 				reloaded with ulReloadValue.  Reset the
 				portNVIC_SYSTICK_LOAD_REG with whatever remains of this tick
 				period. */
+                /*睡满了预期的时间，补偿 xExpectedIdleTime - 1 个 tick（减1是因为醒来那一刻刚好产生一次SysTick中断，那次中断本身就会增加1个tick）*/
 				ulCalculatedLoadValue = ( ulTimerCountsForOneTick - 1UL ) - ( ulReloadValue - portNVIC_SYSTICK_CURRENT_VALUE_REG );
 
 				/* Don't allow a tiny value, or values that have somehow
@@ -645,6 +647,10 @@ void xPortSysTickHandler( void )
 				Work out how long the sleep lasted rounded to complete tick
 				periods (not the ulReload value which accounted for part
 				ticks). */
+                /*xExpectedIdleTime * ulTimerCountsForOneTick：如果睡满，计数器应该减掉的总数
+                portNVIC_SYSTICK_CURRENT_VALUE_REG：实际计数器还剩多少（还没减完的部分）
+                两者相减 = 实际已经减了多少计数
+                除以 ulTimerCountsForOneTick = 实际睡了多少个完整的 tick*/
 				ulCompletedSysTickDecrements = ( xExpectedIdleTime * ulTimerCountsForOneTick ) - portNVIC_SYSTICK_CURRENT_VALUE_REG;
 
 				/* How many complete tick periods passed while the processor

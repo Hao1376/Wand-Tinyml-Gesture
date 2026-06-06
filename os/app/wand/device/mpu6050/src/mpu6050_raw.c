@@ -69,21 +69,18 @@ uint8_t MPU6050_Init(void) {
         LOG_D("I2C device found at 0x%02X", addr);
       }
     }
-    /*if (BSP_I2C_Read(&MPU6050_I2C, MPU6050_ADDR, MPU6050_WHO_AM_I, &check, 1) !=EVENT_OK)
-    {
-        LOG_D("Failed to read WHO_AM_I");
-        return 1;
-    }*/
     if (BSP_I2C_Read(&MPU6050_I2C, MPU6050_ADDR, MPU6050_WHO_AM_I, &check, 1) != 0)
       {if (check != 0x68) {LOG_D("Invalid WHO_AM_I: 0x%02X", check);}}
 
-    // 3. 唤醒 MPU6050（关键！）
-    Data = 0x00; // 清除 SLEEP 位，选择内部时钟
+    // 3. 唤醒 MPU6050
+    Data = 0x00; 
     if (BSP_I2C_Write(&MPU6050_I2C, MPU6050_ADDR, MPU6050_PWR_MGMT_1, &Data, 1) != 0) {
         LOG_D("Failed to wake up MPU6050");
         return 1;
     }
+    
     for (volatile int i = 0; i < 10000; i++);
+    
     // 4. 设置采样率 (1kHz / (1 + SMPLRT_DIV))
     Data = 0x00; // 1kHz
     if (BSP_I2C_Write(&MPU6050_I2C, MPU6050_ADDR, MPU6050_SMPLRT_DIV, &Data, 1) != 0) {

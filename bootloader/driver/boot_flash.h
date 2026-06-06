@@ -26,6 +26,7 @@ int32_t Boot_Flash_EraseApp(void);
  */
 int32_t Boot_Flash_Write(uint32_t addr, const uint8_t *data, uint32_t len);
 uint32_t METADATA_Flash_write(uint32_t addr, const uint8_t *data, uint32_t len);
+
 #ifdef __cplusplus
 }
 #endif

@@ -2139,6 +2139,7 @@ void vTaskSuspendAll( void )
 		configUSE_PREEMPTION is 0, so there may be tasks above the idle priority
 		task that are in the Ready state, even though the idle task is
 		running. */
+        //让位机制
 		#if( configUSE_PORT_OPTIMISED_TASK_SELECTION == 0 )
 		{
 			if( uxTopReadyPriority > tskIDLE_PRIORITY )
@@ -2161,7 +2162,7 @@ void vTaskSuspendAll( void )
 			}
 		}
 		#endif
-
+        // 不是空闲任务 不跑
 		if( pxCurrentTCB->uxPriority > tskIDLE_PRIORITY )
 		{
 			xReturn = 0;
@@ -2171,6 +2172,7 @@ void vTaskSuspendAll( void )
 			/* There are other idle priority tasks in the ready state.  If
 			time slicing is used then the very next tick interrupt must be
 			processed. */
+            //其他空闲优先级任务 不睡
 			xReturn = 0;
 		}
 		else if( uxHigherPriorityReadyTasks != pdFALSE )
@@ -2178,11 +2180,12 @@ void vTaskSuspendAll( void )
 			/* There are tasks in the Ready state that have a priority above the
 			idle priority.  This path can only be reached if
 			configUSE_PREEMPTION is 0. */
+            //有更高优先级的任务
 			xReturn = 0;
 		}
 		else
 		{
-			xReturn = xNextTaskUnblockTime - xTickCount;
+			xReturn = xNextTaskUnblockTime - xTickCount;//真正能睡多久vTaskDelay刷新xNextTaskUnblockTime
 		}
 
 		return xReturn;
@@ -3400,12 +3403,14 @@ static portTASK_FUNCTION( prvIdleTask, pvParameters )
 	/* In case a task that has a secure context deletes itself, in which case
 	the idle task is responsible for deleting the task's secure context, if
 	any. */
+            //这条代码就是空闲任务负责删除其他任务的根据
 	portALLOCATE_SECURE_CONTEXT( configMINIMAL_SECURE_STACK_SIZE );
 
 	for( ;; )
 	{
 		/* See if any tasks have deleted themselves - if so then the idle task
 		is responsible for freeing the deleted task's TCB and stack. */
+        //其他任务自杀后的TCB和堆栈清除
 		prvCheckTasksWaitingTermination();
 
 		#if ( configUSE_PREEMPTION == 0 )
@@ -3449,6 +3454,7 @@ static portTASK_FUNCTION( prvIdleTask, pvParameters )
 			without the overhead of a separate task.
 			NOTE: vApplicationIdleHook() MUST NOT, UNDER ANY CIRCUMSTANCES,
 			CALL A FUNCTION THAT MIGHT BLOCK. */
+            //在idle任务中执行钩子函数
 			vApplicationIdleHook();
 		}
 		#endif /* configUSE_IDLE_HOOK */
@@ -3476,6 +3482,7 @@ static portTASK_FUNCTION( prvIdleTask, pvParameters )
 					time can be sampled again, and this time its value can
 					be used. */
 					configASSERT( xNextTaskUnblockTime >= xTickCount );
+                    //计算应该睡多长时间
 					xExpectedIdleTime = prvGetExpectedIdleTime();
 
 					/* Define the following macro to set xExpectedIdleTime to 0
@@ -3483,9 +3490,10 @@ static portTASK_FUNCTION( prvIdleTask, pvParameters )
 					portSUPPRESS_TICKS_AND_SLEEP() to be called. */
 					configPRE_SUPPRESS_TICKS_AND_SLEEP_PROCESSING( xExpectedIdleTime );
 
-					if( xExpectedIdleTime >= configEXPECTED_IDLE_TIME_BEFORE_SLEEP )
+					if( xExpectedIdleTime >= configEXPECTED_IDLE_TIME_BEFORE_SLEEP )//这里是我定义的宏定义
 					{
 						traceLOW_POWER_IDLE_BEGIN();
+                        //在这里执行vPortSuppressTicksAndSleep
 						portSUPPRESS_TICKS_AND_SLEEP( xExpectedIdleTime );
 						traceLOW_POWER_IDLE_END();
 					}

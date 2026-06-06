@@ -1,0 +1,62 @@
+shared_static_library(Hal_Lib
+    SOURCE_DIR      ${CMAKE_SOURCE_DIR}/Driver/Hal
+    HAL_CONFIG_DIR  ${CMAKE_SOURCE_DIR}/Driver/Hal    # ★ 编译时用全量 hal_conf.h
+    INCLUDES
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc/Legacy
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include/m-profile
+        ${CMAKE_CURRENT_LIST_DIR}/board_config
+    DEFINITIONS
+        USE_HAL_DRIVER
+        ${PROJECT_BOARD_NAME}
+)
+
+
+
+add_subdirectory(Hal_Config)
+add_subdirectory(Device)
+
+
+#
+add_executable(Error_main
+    ${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/startup/startup_stm32f407xx.s
+    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Config/Src/syscalls.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Config/Src/stm32f4xx_it.c  
+    ${CMAKE_CURRENT_SOURCE_DIR}/Hal_Config/Src/sysmem.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/main.c
+)
+
+set_target_properties(Error_main PROPERTIES LINKER_LANGUAGE C)
+
+target_compile_options(Error_main PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+target_compile_definitions(Error_main PRIVATE
+    ${COMMON_COMPILE_DEFINITIONS}
+    
+)
+target_link_libraries(Error_main PRIVATE
+    Hal_Errormain_Config_Lib
+    Hal_Lib
+    Driver_Lib
+)
+
+target_include_directories(Error_main PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/Core/inc
+
+)
+
+target_link_options(Error_main PRIVATE
+    -T${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/linker/f407_errormain.ld
+    -Wl,-Map=${OUTPUT_DIR}/Error_main.map
+
+)
+
+add_custom_command(TARGET Error_main POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:Error_main> ${OUTPUT_DIR}/Error_main.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:Error_main> > ${OUTPUT_DIR}/Error_main.size
+    
+)

@@ -14,7 +14,8 @@
  */
 
 #include "ota_core.h"
-
+#include "ota_app.h"
+static bool ota_write_started =false;
 uint32_t ota_weights_addr=WEIGHTS_START_ADDR;
 
 /**
@@ -45,6 +46,7 @@ static void OTA_HandleStructWrite(const OTA_Command_t *cmd)
     if (!force_ota)
     {
         /*检查一下写入的结构体*/
+        /*这里仅作初次校验与保存*/
         if (Save_New_Metadata(cmd) == 0)
         {
             Transport_SetStatus(OTA_STATUS_READY);
@@ -67,10 +69,9 @@ static void OTA_HandleStructWrite(const OTA_Command_t *cmd)
 static void OTA_HandleErase(void)
 {
 
-    if (Boot_Flash_EraseApp() == 0)
+    if (Boot_Flash_EraseApp() == BOOT_OK)
     {
-         // 擦除成功后更新地址信息
-        if(!force_ota){get_active_app_address(&g_newOTA_meta);}
+        ota_write_started = false;
         Transport_SetStatus(OTA_STATUS_READY);
             
     }
@@ -87,7 +88,14 @@ static void OTA_HandleErase(void)
  */
 static void OTA_HandleWrite(const OTA_Command_t *cmd)
 {
-    // 执行写入
+    //APP仅在首包设置起始地址，如果是权重文件，在CORE_Init中已经设置好了
+    if (!ota_write_started) {
+        if (force_ota == 0) {
+            get_active_app_address(&g_newOTA_meta);
+        }
+        ota_write_started = true;
+    }
+
     if (Boot_Flash_Write(ACTIVE_APP_ADDR, cmd->data, OTA_PACKET_SIZE) == 0)
     {
         ACTIVE_APP_ADDR += OTA_PACKET_SIZE;
@@ -106,26 +114,31 @@ static void OTA_HandleWrite(const OTA_Command_t *cmd)
 static void OTA_HandleVerify(void)
 {
     bool is_valid = 0;
-    if(!force_ota)
+    bool Write_New_Sturct=0;
+    if(force_ota==0)
     {
-        /*这里需要重新获得，因为在OTA_HandleWrite中已经把ACTIVE_APP_ADDR破坏了*/
-        get_active_app_address(&g_newOTA_meta);
-
         // 验证写入app的有效性，一方面是固件CRC32校验，一方面是向量表校验，只有都通过才算成功
-        is_valid = (bool)(Boot_Jump_ValidateApp(ACTIVE_APP_ADDR) && (Calculate_OTA_App_CRC32() == 1));
+        get_active_app_address(&g_newOTA_meta);
+        is_valid = (bool)(Boot_Jump_ValidateApp(ACTIVE_APP_ADDR) && (Calculate_App_CRC32(&g_newOTA_meta) == 1));
+        Write_New_Sturct=true;
     }
     else
     {
-        ACTIVE_APP_ADDR= ota_weights_addr ;
-        is_valid = (bool)Boot_Jump_ValidateApp(ACTIVE_APP_ADDR);
+        //ota权重文件之后
+        //加载结构体，并在其中找到启动哪个app，在此处会将ACTIVE_APP_ADDR从权重问价你地址改成app地址
+        Load_Metadata_To_RAM();
+        get_active_app_address(&g_current_meta);
+        is_valid = (bool)(Boot_Jump_ValidateApp(ACTIVE_APP_ADDR) && (Calculate_App_CRC32(&g_current_meta) == 1));
+        Write_New_Sturct=false;
+        
     }
     if (is_valid)
     {
         // 2. 成功流程：发送状态 -> 延时 -> 保存 -> 跳转
         Transport_SetStatus(OTA_STATUS_DONE);
 
-        // 3. 把新的 metadata 保存到 Flash，放在flash的数组中
-        if(!force_ota)
+        // 3. 把新的 metadata 保存到 Flash，放在flash的数组中,这里是ota app的流程 保存结构体
+        if(Write_New_Sturct==true)
         {
             g_current_meta = g_newOTA_meta;
             Save_Metadata_To_Flash();
@@ -135,7 +148,7 @@ static void OTA_HandleVerify(void)
         Boot_Jump_ToApp(ACTIVE_APP_ADDR);
         
         /* 永不返回 */
-        while(1); // 防御性代码，防止编译器优化掉跳转后的死循环
+        while(1); 
     }
     else
     {

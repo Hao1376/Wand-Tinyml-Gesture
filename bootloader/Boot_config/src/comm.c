@@ -60,7 +60,7 @@ uint32_t ACTIVE_APP_SIZE = 1;   //app的大小，OTA写入时会检查地址边�
 /* 默认 Slot A 占用 5 个扇区，Slot B 占用 6 个扇区（根据实际分区调整） */
 uint32_t APP_Sectors_COUNT = 1;                               // app占用的扇区数量，擦除时会用到，必须正确设置
 uint32_t APP_Sectors[2] = {APP_A_SECTOR, APP_BACKUP_SECTOR};  // app所在扇区列表，擦除时会用到，必须正确设置
-uint32_t APP_Sectors_Activate= UNUSED_SECTOR; //当前激活的扇区，擦除时会用到，必须正确设置 这里先设置为一个无效值，擦除函数会根据 g_newOTA_meta.active_slot 来设置它的值
+uint32_t APP_Sectors_Activate; //当前激活的扇区，擦除时会用到，必须正确设置 这里先设置为一个无效值，擦除函数会根据 g_newOTA_meta.active_slot 来设置它的值
 bool force_ota = false;                       //OTA强制标志，默认false，app可以通过写入特定值来设置为true，从而请求进入OTA模式,从此模式进入为权重OTA模式
-bool g_key_pressed = false;                   //按键中断标志，默认false，用户可以通过按键进入OTA模式
-
+volatile bool g_key_pressed = false;                   //按键中断标志，默认false，用户可以通过按键进入OTA模式
+uint8_t backup_count=0;

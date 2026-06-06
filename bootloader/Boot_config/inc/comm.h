@@ -22,12 +22,13 @@ extern uint32_t ACTIVE_APP_ADDR;
 extern uint32_t ACTIVE_APP_SIZE;
 extern uint32_t APP_Sectors_COUNT;
 extern bool force_ota;
-extern bool g_key_pressed;
+extern volatile bool g_key_pressed;
 extern uint32_t APP_Sectors_Activate;
+extern uint8_t backup_count ;
 // 单条元数据记录（全量快照）
 typedef struct {
   uint32_t log_index;    // 日志序号
-  uint32_t magic;        // 魔数 (0xB007B007 或 0x0A7A0A7A)
+  uint32_t magic;        // 魔数 (0xA007A007u)
   uint32_t version_a;    // Slot A 版本号（如 0x010203 = v1.2.3）
   uint32_t version_b;    // Slot B 版本号
   uint32_t active_slot;  // 当前激活的 slot: 0=SlotA, 1=SlotB
@@ -38,8 +39,10 @@ typedef struct {
   uint32_t struct_crc32; // 本结构体 CRC32（校验范围：从 version_a 到 b_size）
 } __attribute__((packed, aligned(4))) boot_metadata_t;
 
-#define BOOT_OK 1
-#define BOOT_ERROR 0
+#define BOOT_OK 0
+#define BOOT_ERROR 1
+#define META_ARRAY_INDEX_MAX 8
+#define OTA_INACTIVITY_MS 30000
 /* ----------------------------宏开关---------------------------------    */
 #define DEBUG_PRINT 1 // 1=启用调试打印（在 transport_uart.c 中配置 USART 和 printf
     // 重定向），0=禁用

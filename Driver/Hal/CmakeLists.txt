@@ -1,5 +1,5 @@
 
-get_property(Hal_Board_Config GLOBAL PROPERTY Hal_Board_Config_File)
+# HAL库选择全量编译，具体裁剪在各自模块上操作哦
 file(GLOB Hal_Src "${CMAKE_CURRENT_SOURCE_DIR}/Src/*.c")
 add_library(Hal_Lib STATIC
     ${Hal_Src}
@@ -11,8 +11,6 @@ target_include_directories(Hal_Lib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/CMSIS/Device/ST/STM32F4xx/Include
     ${CMAKE_CURRENT_SOURCE_DIR}/CMSIS/Include
     ${CMAKE_CURRENT_SOURCE_DIR}/CMSIS/Include/m-profile
-    ${Hal_Board_Config}
-
 )
 
 target_compile_definitions(Hal_Lib PUBLIC
@@ -21,5 +19,6 @@ target_compile_definitions(Hal_Lib PUBLIC
 
 target_compile_options(Hal_Lib PRIVATE
     ${COMMON_COMPILE_OPTIONS}
+
 )
 

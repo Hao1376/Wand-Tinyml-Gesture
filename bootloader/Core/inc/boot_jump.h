@@ -34,7 +34,7 @@ int32_t Boot_Jump_ValidateApp(uint32_t app_address);
  * 6. 汇编跳转：MSR MSP + BX Reset_Handler
  */
 void Boot_Jump_ToApp(uint32_t app_address);
-
+void JUMP_TO_MINI_SYSTEM(void);
 #ifdef __cplusplus
 }
 #endif

@@ -1,0 +1,27 @@
+set(Driver_Src
+    ${CMAKE_CURRENT_SOURCE_DIR}/oled/src/oled_driver.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/oled/src/oled_font.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/key/src/key.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/boot_flash/src/boot.c  
+
+)
+
+add_library(Driver_Lib STATIC
+    ${Driver_Src}
+)
+
+target_include_directories(Driver_Lib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/oled/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/key/inc
+    ${CMAKE_CURRENT_SOURCE_DIR}/boot_flash/inc
+
+)
+
+target_compile_options(Driver_Lib PRIVATE
+    ${COMMON_COMPILE_OPTIONS}
+)
+
+target_link_libraries(Driver_Lib PUBLIC
+    Hal_Errormain_Config_Lib
+    Hal_Lib
+)

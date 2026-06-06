@@ -14,21 +14,23 @@ extern "C"
  *                    - Sector 4:   64KB       (0x10 - 0x1F)
  *                    - Sector 5-11: 128KB each (0x20 - 0x7F)
  *
- *                    分区策略调整说明:
- *                    - Bootloader: 占用前两个 16KB 扇区。
- *                    - 数据区: 使用 Sector 2, 3, 4。
- *                    - 应用区: 从 Sector 5 开始，严格对齐 128KB 边界。
+ *                    分区策略说明:
+ *                    - Bootloader: 占用前两个 16KB 扇区 (Sector 0-1)。
+ *                    - METADATA:   占用一个 16KB 扇区 (Sector 2)。
+ *                    - ERROR_MAIN: 占用一个 16KB 扇区 (Sector 3)。
+ *                    - WEIGHTS:    占用整个 64KB 扇区 (Sector 4)。
+ *                    - 应用区:     从 Sector 5 开始，严格对齐 128KB 边界。
  *
  *============================================================================
  * | Region       | Start Addr   | End Addr     | Size   | Occupied Sectors |
  * |--------------|--------------|--------------|--------|------------------|
- * | Bootloader   | 0x08000000   | 0x08007FFF   | 32 KB  | 0 - 1            |
+ * | BOOTLOADER   | 0x08000000   | 0x08007FFF   | 32 KB  | 0 - 1            |
  * | METADATA     | 0x08008000   | 0x0800BFFF   | 16 KB  | 2                |
- * | WEIGHTS      | 0x0800C000   | 0x0800FFFF   | 16 KB  | 3                |
- * | UNUSED       | 0x08010000   | 0x0801FFFF   | 64 KB  | 4                |
- * | FLASH (App)  | 0x08020000   | 0x0803FFFF   | 128 KB | 5                |
+ * | ERROR_MAIN   | 0x0800C000   | 0x0800FFFF   | 16 KB  | 3                |
+ * | WEIGHTS      | 0x08010000   | 0x0801FFFF   | 64 KB  | 4                |
+ * | FLASH (App A)| 0x08020000   | 0x0803FFFF   | 128 KB | 5                |
  * | APP_BACKUP   | 0x08040000   | 0x0805FFFF   | 128 KB | 6                |
- * | UNUSED       | 0x08060000   | 0x0807FFFF   | 128 KB | 7                |
+ * | TFLM_FRAME   | 0x08060000   | 0x0807FFFF   | 128 KB | 7                |
  *============================================================================*/
 
 #define FLASH_BASE_ADDR 0x08000000
@@ -38,23 +40,31 @@ extern "C"
 #define BOOT_START_ADDR 0x08000000
 #define BOOT_SIZE 0x8000 /* 32KB */
 
-#define APP_A_START_ADDR 0x08020000
-#define APP_A_SIZE 0x20000 /* 128KB */
-#define APP_A_END_ADDR (APP_A_START_ADDR + APP_A_SIZE)
-#define APP_A_SECTOR FLASH_SECTOR_5
-#define APP_A_SECTORS_COUNT 1
-
 #define METADATA_START_ADDR 0x08008000
 #define METADATA_SIZE 0x4000 /* 16KB */
 #define METADATA_END_ADDR (METADATA_START_ADDR + METADATA_SIZE)
 #define METADATA_SECTOR FLASH_SECTOR_2
 #define METADATA_SECTORS_COUNT 1
 
-#define WEIGHTS_START_ADDR 0x0800C000
-#define WEIGHTS_SIZE 0x4000 /* 16KB */
+#define ERROR_MAIN_START_ADDR 0x0800C000
+#define ERROR_MAIN_SIZE 0X4000
+#define ERROR_MAIN_END_ADDR (ERROR_MAIN_START_ADDR + ERROR_MAIN_SIZE)
+#define ERROR_MAIN_SECTOR FLASH_SECTOR_3
+#define ERROR_MAIN_SECTORS_COUNT 1
+
+#define WEIGHTS_START_ADDR 0x08010000
+#define WEIGHTS_SIZE 0x10000 /* 64KB */
 #define WEIGHTS_END_ADDR (WEIGHTS_START_ADDR + WEIGHTS_SIZE)
-#define WEIGHTS_SECTOR FLASH_SECTOR_3
+#define WEIGHTS_SECTOR FLASH_SECTOR_4
 #define WEIGHTS_SECTORS_COUNT 1
+
+
+#define APP_A_START_ADDR 0x08020000
+#define APP_A_SIZE 0x20000 /* 128KB */
+#define APP_A_END_ADDR (APP_A_START_ADDR + APP_A_SIZE)
+#define APP_A_SECTOR FLASH_SECTOR_5
+#define APP_A_SECTORS_COUNT 1
+
 
 #define APP_BACKUP_START_ADDR 0x08040000
 #define APP_BACKUP_SIZE 0x20000 /* 128KB */
@@ -62,14 +72,19 @@ extern "C"
 #define APP_BACKUP_SECTOR FLASH_SECTOR_6
 #define APP_BACKUP_SECTORS_COUNT 1
 
+#define TFLM_FRAME_START_ADDR 0x08060000
+#define TFLM_FRAME_SIZE 0x20000 /* 128KB */
+#define TFLM_FRAME_END_ADDR (TFLM_FRAME_START_ADDR + TFLM_FRAME_SIZE)
+#define TFLM_FRAME_SECTOR FLASH_SECTOR_7
+#define TFLM_FRAME_SECTORS_COUNT 1
+
 #define SRAM_START 0x20000000u
 #define SRAM_SIZE 0x20000u /* 128KB */
 
 #define CCM_RAM_START 0x10000000u
 #define CCM_RAM_SIZE 0x10000u /* 64KB */
 
-#define UNUSED_SECTOR FLASH_SECTOR_7
-
+#define UNUSED_SECTOR FLASH_SECTOR_11//只作为占位符
 /*============================================================================
 *                    2. App ←→ Bootloader 通信 (RAM通道)
 *============================================================================*/
@@ -120,8 +135,8 @@ typedef enum
 
 
 /*============================================================================
-*                    5. 协议特定参数 
-*============================================================================*/
+ *                    5. 协议特定参数
+ *============================================================================*/
 
 #if (OTA_TRANSPORT_SELECT == OTA_TRANSPORT_I2C)
 #define BOOT_I2C_ADDR 0x55 /* OTA专用I2C从机地址 */

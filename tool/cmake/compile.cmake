@@ -1,7 +1,7 @@
 # ── 输出目录 ────────────────────────────────────────────────────────────────
 # 所有 .a 静态库 → out/<board>/bootloader|app/libs/
 set(LIBRARY_OUTPUT_PATH ${CMAKE_SOURCE_DIR}/out/${PROJECT_BOARD_NAME}/${COMPILE_OPTION}/libs)
-
+set(OUTPUT_DIR ${CMAKE_SOURCE_DIR}/out/${CMAKE_BOARD_NAME}/final_output)
 # 所有可执行文件（.elf）→ out/<board>/bootloader|app/bin/
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/out/${PROJECT_BOARD_NAME}/${COMPILE_OPTION}/bin)
 
@@ -18,7 +18,7 @@ set(CMAKE_CXX_STANDARD          17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS        ON)
 if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE "Release")
+    set(CMAKE_BUILD_TYPE "Debug")
 endif()
 
 # ── 设置编译工具链 ───────────────────────────────────────────────────────────────
@@ -51,3 +51,5 @@ set(COMMON_COMPILE_OPTIONS
     # 只有编译 C++ 代码时，才关闭 RTTI
     $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>
 )
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_DIR})
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${OUTPUT_DIR})

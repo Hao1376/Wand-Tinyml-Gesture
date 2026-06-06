@@ -1,4 +1,5 @@
 #include "bsp_i2c.h"
+#include "stm32f4xx_hal_dma.h"
 
 static void I2C_EnableRCC(I2C_TypeDef *instance)
 {
@@ -19,7 +20,7 @@ int BSP_I2C_Init(BSP_I2C *i2c)
     /* 第3步：填充句柄 */
     i2c->handle.Instance             = i2c->instance;
     i2c->handle.Init.ClockSpeed      = i2c->speed;
-    i2c->handle.Init.DutyCycle       = i2c->duty;          // ✅ 改动：用结构体配置值
+    i2c->handle.Init.DutyCycle       = i2c->duty;          
     i2c->handle.Init.OwnAddress1     = i2c->own_address;
     i2c->handle.Init.AddressingMode  = I2C_ADDRESSINGMODE_7BIT;
     i2c->handle.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
@@ -33,8 +34,15 @@ int BSP_I2C_Init(BSP_I2C *i2c)
         return EVENT_ERROR;
     }
 
-
-
+    /* 第5步：配置DMA */
+    if (i2c->hdma_rx) {
+        HAL_DMA_Init(i2c->hdma_rx);
+        __HAL_LINKDMA(&i2c->handle, hdmarx, *i2c->hdma_rx);
+    }
+    if (i2c->hdma_tx) {
+        HAL_DMA_Init(i2c->hdma_tx);
+        __HAL_LINKDMA(&i2c->handle, hdmatx, *i2c->hdma_tx);
+    }
     /* 第6步：设置 ACK */
     SET_BIT(i2c->instance->CR1, I2C_CR1_ACK);
 
@@ -42,27 +50,27 @@ int BSP_I2C_Init(BSP_I2C *i2c)
     i2c->init         = BSP_I2C_Init;
     i2c->read         = BSP_I2C_Read;
     i2c->write        = BSP_I2C_Write;
+    i2c->no_reg_read = BSP_I2C_Master_Receive;
+    i2c->no_reg_write = BSP_I2C_Master_Transmit;
     i2c->is_ready     = BSP_I2C_IsReady;
     i2c->deinit       = BSP_I2C_DeInit;
-
+    i2c->dma_master_read = BSP_I2C_Receive_DMA;
+    i2c->dma_master_write =BSP_I2C_Transmit_DMA;
 
     return EVENT_OK;
 }
 
 // ==================== 轮询模式 ====================
 
-int BSP_I2C_Read(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr,
-                 uint8_t *data, uint16_t len)
+int BSP_I2C_Read(struct BSP_I2C *i2c, uint16_t dev_addr, uint8_t reg_addr,uint8_t *data, uint16_t len)
 {
-    if (HAL_I2C_Mem_Read(&i2c->handle, dev_addr, reg_addr,
-                         I2C_MEMADD_SIZE_8BIT, data, len, HAL_MAX_DELAY) != HAL_OK) {
+    if (HAL_I2C_Mem_Read(&i2c->handle, dev_addr, reg_addr,I2C_MEMADD_SIZE_8BIT, data, len, HAL_MAX_DELAY) != HAL_OK) {
         return EVENT_ERROR;
     }
     return EVENT_OK;
 }
 
-int BSP_I2C_Write(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr,
-                  const uint8_t *data, uint16_t len)
+int BSP_I2C_Write(struct BSP_I2C *i2c, uint16_t dev_addr, uint8_t reg_addr,const uint8_t *data, uint16_t len)
 {
     if (HAL_I2C_Mem_Write(&i2c->handle, dev_addr, reg_addr,
                           I2C_MEMADD_SIZE_8BIT, (uint8_t *)data, len, HAL_MAX_DELAY) != HAL_OK) {
@@ -71,7 +79,7 @@ int BSP_I2C_Write(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr,
     return EVENT_OK;
 }
 
-int BSP_I2C_IsReady(struct BSP_I2C *i2c, uint8_t dev_addr, uint32_t trials, uint32_t timeout)
+int BSP_I2C_IsReady(struct BSP_I2C *i2c, uint16_t dev_addr, uint32_t trials, uint32_t timeout)
 {
     if (HAL_I2C_IsDeviceReady(&i2c->handle, dev_addr, trials, timeout) != HAL_OK) {
         return EVENT_ERROR;
@@ -84,39 +92,10 @@ void BSP_I2C_DeInit(struct BSP_I2C *i2c)
     HAL_I2C_DeInit(&i2c->handle);
 }
 
-// ==================== DMA 模式（带寄存器地址）====================
 
-int BSP_I2C_DMA_Write(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr,
-                      const uint8_t *data, uint16_t len)
-{
-    // 先写寄存器地址，再 DMA 发送数据
-    // 注意：HAL 没有 Mem_Write_DMA，需要分两步或手动拼包
-    // 这里用 Master_Transmit_DMA，调用者需自行拼接 [reg_addr, data]
-    HAL_StatusTypeDef status = HAL_I2C_Master_Transmit_DMA(
-        &i2c->handle,
-        dev_addr << 1,
-        (uint8_t *)data,
-        len
-    );
-    return (status == HAL_OK) ? EVENT_OK : EVENT_ERROR;
-}
+// ==================== DMA 模式====================
 
-int BSP_I2C_DMA_Read(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr,
-                     uint8_t *data, uint16_t len)
-{
-    HAL_StatusTypeDef status = HAL_I2C_Master_Receive_DMA(
-        &i2c->handle,
-        dev_addr << 1,
-        data,
-        len
-    );
-    return (status == HAL_OK) ? EVENT_OK : EVENT_ERROR;
-}
-
-// ==================== DMA 模式（原始传输，无寄存器地址）====================
-
-int BSP_I2C_Transmit_DMA(struct BSP_I2C *i2c, uint8_t dev_addr,
-                         const uint8_t *data, uint16_t len)
+int BSP_I2C_Transmit_DMA(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len)
 {
     HAL_StatusTypeDef status = HAL_I2C_Master_Transmit_DMA(
         &i2c->handle,
@@ -127,8 +106,7 @@ int BSP_I2C_Transmit_DMA(struct BSP_I2C *i2c, uint8_t dev_addr,
     return (status == HAL_OK) ? EVENT_OK : EVENT_ERROR;
 }
 
-int BSP_I2C_Receive_DMA(struct BSP_I2C *i2c, uint8_t dev_addr,
-                        uint8_t *data, uint16_t len)
+int BSP_I2C_Receive_DMA(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len)
 {
     HAL_StatusTypeDef status = HAL_I2C_Master_Receive_DMA(
         &i2c->handle,
@@ -138,6 +116,34 @@ int BSP_I2C_Receive_DMA(struct BSP_I2C *i2c, uint8_t dev_addr,
     );
     return (status == HAL_OK) ? EVENT_OK : EVENT_ERROR;
 }
+
+
+int BSP_I2C_Master_Transmit(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len)
+{
+  HAL_StatusTypeDef status = HAL_I2C_Master_Transmit(&i2c->handle, dev_addr << 1, data, len, HAL_MAX_DELAY);
+  return (status == HAL_OK) ? EVENT_OK : EVENT_ERROR;
+}
+
+int BSP_I2C_Master_Receive(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len)
+{
+  HAL_StatusTypeDef status = HAL_I2C_Master_Receive(&i2c->handle, dev_addr << 1, data, len, HAL_MAX_DELAY);
+  return (status == HAL_OK) ? EVENT_OK : EVENT_ERROR;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // ==================== MSP 回调 ====================
 

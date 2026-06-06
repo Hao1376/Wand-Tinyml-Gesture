@@ -11,7 +11,11 @@
 
 
 #include "plat_os.h"
+#include "stm32f4xx_hal.h"
 
+
+
+volatile uint32_t last_time=0;
 /**
  * @brief 串口中断回调函数
  * 
@@ -47,7 +51,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     }
     else if(GPIO_Pin == GPIO_PIN_4)
     {
-      xSemaphoreGiveFromISR(xBinarySem_Key, &xHigherPriorityTaskWoken);
+        last_time=HAL_GetTick();
+        xSemaphoreGiveFromISR(xBinarySem_Key, &xHigherPriorityTaskWoken);
     }
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 }

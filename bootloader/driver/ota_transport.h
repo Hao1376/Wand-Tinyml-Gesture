@@ -8,6 +8,7 @@ extern "C"
 
 #include "comm.h"
 #include "transport_uart.h"
+#include "iwdg.h"
 typedef struct
 {
     uint8_t cmd;                   /* 命令码: OTA_CMD_ERASE/WRITE/VERIFY */

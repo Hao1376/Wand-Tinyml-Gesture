@@ -35,19 +35,27 @@ typedef struct BSP_I2C {
 
     // ===== 基础接口（带寄存器地址，轮询模式）=====
     int  (*init)(struct BSP_I2C *i2c);
-    int  (*read)(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len);
-    int  (*write)(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr, const uint8_t *data, uint16_t len);
-    int  (*is_ready)(struct BSP_I2C *i2c, uint8_t dev_addr, uint32_t trials, uint32_t timeout);
+    int  (*read)(struct BSP_I2C *i2c, uint16_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len);
+    int  (*write)(struct BSP_I2C *i2c, uint16_t dev_addr, uint8_t reg_addr, const uint8_t *data, uint16_t len);
+    int  (*no_reg_write)(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len);
+    int  (*no_reg_read)(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len);
+    int  (*is_ready)(struct BSP_I2C *i2c, uint16_t dev_addr, uint32_t trials, uint32_t timeout);
     void (*deinit)(struct BSP_I2C *i2c);
+
+    int (*dma_master_write)(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len);
+    int (*dma_master_read)(struct BSP_I2C *i2c,uint16_t dev_addr,uint8_t *data, uint16_t len);
 
 } BSP_I2C;
 
 // ===== 函数声明 =====
+//当调用这个函数的时候，不要移位设备地址！！！
 int  BSP_I2C_Init(BSP_I2C *i2c);
-int  BSP_I2C_Read(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len);
-int  BSP_I2C_Write(struct BSP_I2C *i2c, uint8_t dev_addr, uint8_t reg_addr, const uint8_t *data, uint16_t len);
-int  BSP_I2C_IsReady(struct BSP_I2C *i2c, uint8_t dev_addr, uint32_t trials, uint32_t timeout);
+int  BSP_I2C_Read(struct BSP_I2C *i2c, uint16_t dev_addr, uint8_t reg_addr, uint8_t *data, uint16_t len);
+int  BSP_I2C_Write(struct BSP_I2C *i2c, uint16_t dev_addr, uint8_t reg_addr, const uint8_t *data, uint16_t len);
+int  BSP_I2C_IsReady(struct BSP_I2C *i2c, uint16_t dev_addr, uint32_t trials, uint32_t timeout);
 void BSP_I2C_DeInit(struct BSP_I2C *i2c);
-
-
+int  BSP_I2C_Transmit_DMA(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len);
+int  BSP_I2C_Receive_DMA(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len);
+int BSP_I2C_Master_Transmit(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len);
+int BSP_I2C_Master_Receive(struct BSP_I2C *i2c, uint16_t dev_addr,uint8_t *data, uint16_t len);
 #endif

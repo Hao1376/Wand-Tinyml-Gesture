@@ -1,3 +1,23 @@
+shared_static_library(Hal_Lib
+    SOURCE_DIR      ${CMAKE_SOURCE_DIR}/Driver/Hal
+    HAL_CONFIG_DIR  ${CMAKE_SOURCE_DIR}/Driver/Hal    # ★ 编译时用全量 hal_conf.h
+    INCLUDES
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/Inc/Legacy
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include
+        ${CMAKE_SOURCE_DIR}/Driver/Hal/CMSIS/Include/m-profile
+        ${CMAKE_CURRENT_LIST_DIR}/board_config
+    DEFINITIONS
+        USE_HAL_DRIVER
+        ${PROJECT_BOARD_NAME}
+)
+
+
+
+
+
+
 #此处为核心编译文件，包含了bootloader的所有模块和链接设置
 add_definitions(-DNONE_VALUE_MACRO)
 #子文件
@@ -35,15 +55,14 @@ target_link_libraries(bootloader PRIVATE
 
 )
 
-# --specs=nano.specs 已经在 CMAKE_EXE_LINKER_FLAGS 中 (由工具链注入)。
-# 不要在这里再次添加，否则链接器会报错: "attempt to rename spec 'nano_link'"。
+
 target_link_options(bootloader PRIVATE
     -T${CMAKE_CURRENT_SOURCE_DIR}/board_config/f407/linker/f407_bootloader.ld
-    -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/bootloader.map
+    -Wl,-Map=${OUTPUT_DIR}/bootloader.map
 
 )
 
 add_custom_command(TARGET bootloader POST_BUILD
-    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:bootloader> bootloader.bin
-    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:bootloader>
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:bootloader> ${OUTPUT_DIR}/bootloader.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:bootloader>  > ${OUTPUT_DIR}/bootloader.size
 )

@@ -7,18 +7,12 @@ set(BUILD_CMAKE_DIR ${CMAKE_SOURCE_DIR}/tool)
 include(${BUILD_CMAKE_DIR}/cmake/arm-none-eabi-toolchain.cmake)
 include(${BUILD_CMAKE_DIR}/cmake/board_select_config.cmake)
 include(${BUILD_CMAKE_DIR}/cmake/compile.cmake)
+include(${BUILD_CMAKE_DIR}/cmake/function.cmake)
 
 project(Firmware C ASM CXX)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-# HAL 驱动库：bootloader 和 app 都需要
-if("${COMPILE_OPTION}" STREQUAL "bootloader")
-    set(Hal_Board_Config_DIR ${CMAKE_SOURCE_DIR}/bootloader/board_config)
-elseif("${COMPILE_OPTION}" STREQUAL "app")
-    set(Hal_Board_Config_DIR ${CMAKE_SOURCE_DIR}/os/app/wand/board_config)
-endif()
-    set_property(GLOBAL PROPERTY Hal_Board_Config_File "${Hal_Board_Config_DIR}")
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   #这个为clangd配置
 
-add_subdirectory(Driver)
+
 # bootloader 不需要 OS/RTOS
 if("${COMPILE_OPTION}" STREQUAL "bootloader")
     add_subdirectory(bootloader)
@@ -28,3 +22,19 @@ endif()
 if("${COMPILE_OPTION}" STREQUAL "app")
     add_subdirectory(os)
 endif()
+
+if("${COMPILE_OPTION}" STREQUAL "Error_main")
+    add_subdirectory(Error_main)
+endif()
+
+if("${COMPILE_OPTION}" STREQUAL "bootloader_all")
+    add_subdirectory(bootloader)
+    add_subdirectory(Error_main)
+endif()
+
+if("${COMPILE_OPTION}" STREQUAL "all")
+    add_subdirectory(bootloader)
+    add_subdirectory(Error_main)
+    add_subdirectory(os)
+endif()
+

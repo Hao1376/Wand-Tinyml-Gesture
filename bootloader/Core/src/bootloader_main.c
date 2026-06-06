@@ -23,6 +23,20 @@
  ******************************************************************************
  */
 
+/**
+ * DONE:第一个就是正常流程进入bootloader 也就是我本身就有正确的固件与结构体
+ * DONE:第二个就是我是第一次烧录固件与bootloader的情况
+ * DONE:第三个就是我现在在ota权重文件的情况
+ * DONE:第四个就是我有一个ota结构体损坏或者是解算固件crc32失败的情况--->回退一个版本------>如果仍然失败，还能回退吗，不能回退的话会怎么样
+ * DONE:第五个就是我要新OTA固件与结构体的情况
+ * 假如ota文件失败了，中间断了，你的流程是什么
+ * 假如一直失败，进入1失败了，回退0版本，你会一直循环吗，会自动跳出寻求boot吗
+ * 能断点续传吗
+ * DONE:如果 Bootloader 等待数据超过一定时间（比如 30秒），自动重启回 App（防止死锁）
+ * 是不是要价格固件的签名校验？
+ * DONE:我觉得完全可以用哪个没有用的空间，跳入一个区域，这个区域就显示，app加载失败，必须要ota，请重启，然后就死在里面就行了。
+ */
+
 #include "ota_app.h"
 #include "boot_jump.h"
 #include "ota_core.h"
@@ -31,6 +45,7 @@
 extern void SystemClock_Config(void);
 extern void MX_GPIO_Init(void);
 extern void MX_USART1_UART_Init(void);
+extern void MX_IWDG_Init(void);
 extern boot_metadata_t g_current_meta;
 
 
@@ -39,6 +54,7 @@ int main(void)
 {
 
     // 1. 检查是否被 App 请求进入 OTA
+    backup_count=0;//backup次数
     uint32_t volatile req = *BOOT_REQUEST_ADDR;
     if (req == BOOT_REQUEST_WEIGHTS_MAGIC) 
     {
@@ -51,7 +67,8 @@ int main(void)
     HAL_Init();
     SystemClock_Config();
     MX_GPIO_Init();
-    MX_USART1_UART_Init();// 初始化 printf 重定向到 UART
+    MX_USART1_UART_Init(); // 初始化 printf 重定向到 UART
+    MX_IWDG_Init();
 
     printf("--- Enter Bootloader ---\r\n");
     Boot_Jump_ToApp(ACTIVE_APP_ADDR);
@@ -67,11 +84,10 @@ int main(void)
     printf("Waiting for 5 seconds...\r\n");
     for (int i = 5; i > 0; i--)
     {
-      // 这里有小bug，printf的倒计时是一口气打印出来的
-      // 不是每秒更新一次，实际测试时是每秒更新一次的，可能是编译优化了，或者是HAL_Delay的实现方式导致的，这个不影响功能，暂时不修复了
-      // 另一个bug是进入Hal库函数后，直接HardFault了
-      printf("\rWaiting... %d", i); // 打印倒计时
+      //BUG:这里有小bug，printf的倒计时是一口气打印出来的
+      printf("\rWaiting... %d", i);     // 打印倒计时
       HAL_Delay(1000);              // 等 1 秒
+      FEED_WDOG();
       if (g_key_pressed)
       {
         printf("Key detected! Entering OTA.\r\n");
@@ -82,8 +98,9 @@ int main(void)
 
     // 5. 遍历寻找metadata最新日志/第一次烧写赋初值,放入g_current_meta
     Load_Metadata_To_RAM();
-
+ENTER_BACKUP:
     // 6. 验证g_current_meta 完整性
+    // BUG:如果使用O2优化，则导致BL跳转地址出现问题，尚未解决，只能使用O0优化
     if (Validate_metadata_crc(&g_current_meta)==BOOT_ERROR) 
     {
       printf("Boot metadata CRC invalid! Entering OTA mode.\r\n");
@@ -94,8 +111,9 @@ int main(void)
     // 设置 ACTIVE_APP_ADDR / ACTIVE_APP_SIZE
     get_active_app_address(&g_current_meta);
 
+
     // 8. 验证并尝试启动
-    if ((Boot_Jump_ValidateApp(ACTIVE_APP_ADDR)==BOOT_OK)&&(Calculate_OTA_App_CRC32() == BOOT_OK)) 
+    if ((Boot_Jump_ValidateApp(ACTIVE_APP_ADDR)==BOOT_OK)&&(Calculate_App_CRC32(&g_current_meta) == BOOT_OK)) 
     {
       Save_Metadata_To_Flash(); // 更新 log_index 和 struct_crc32
       Boot_Jump_ToApp(ACTIVE_APP_ADDR);
@@ -105,43 +123,64 @@ int main(void)
     // 9. 当前 slot 无效，尝试切换到另一个 slot
     printf("Active slot invalid. Trying backup slot...\r\n");
 
-    // 10. 切换 active slot
+    // 10. 切换 active slot 在同一个结构体中切换，这个时候我们认为整个结构体是对两个app的相关配置都是有效的
     if (g_current_meta.active_slot == 0)
     {
-      g_current_meta.active_slot = 1; // 切到 B
+        g_current_meta.active_slot = 1; // 切到 B
     }
     else 
     {
-      g_current_meta.active_slot = 0; // 切到 A
+        g_current_meta.active_slot = 0; // 切到 A
     }
 
     // 11. 再次验证并尝试启动
     // 更新 ACTIVE_APP_ADDR / ACTIVE_APP_SIZE
     get_active_app_address(&g_current_meta);
-
-    if ((Boot_Jump_ValidateApp(ACTIVE_APP_ADDR)==BOOT_OK)&&(Calculate_OTA_App_CRC32() == BOOT_OK)) 
+    if ((Boot_Jump_ValidateApp(ACTIVE_APP_ADDR)==BOOT_OK)&&(Calculate_App_CRC32(&g_current_meta) == BOOT_OK)) 
     {
       Save_Metadata_To_Flash();
       Boot_Jump_ToApp(ACTIVE_APP_ADDR);
       // 不会返回
     }
+    // 12. 切换存储的ota结构体
+    if (Select_struct_for_ota() == BOOT_OK)
+    {
+        //这里的作用是这样的，就万一数组中的结构体都满足进入这个if的条件(小概率事件)，那他就卡死了，因此要限制次数
+        backup_count++;
+        if (backup_count <= META_ARRAY_INDEX_MAX)
+        {
+            printf("Find Backup APP Struct. Try to load for this.\r\n");
+            goto ENTER_BACKUP;
+        }
+        
+        // 13. 都无效，进入 OTA 模式
+        printf("No valid application found.\r\n");
+        JUMP_TO_MINI_SYSTEM();
+    }
 
-    // 12. 都无效，进入 OTA 模式
-    printf("No valid application found. Entering OTA mode.\r\n");
+    printf("All systems have failed. It is necessary to enter the OTA mode.\r\n");
 
 ENTER_OTA:
     printf("Bootloader started. Waiting for OTA commands...\r\n");
-    // 13. 初始化传输层和OTA核心
+    // 14. 初始化传输层和OTA核心
     Transport_Init();
     OTA_Core_Init();
     OTA_Command_t cmd;
+    uint32_t last_cmd_tick = HAL_GetTick();
     while (1)
     {
-      if (Transport_Poll(&cmd))
-      {
-        OTA_Core_HandleCommand(&cmd);
-      }
-      // 可选：喂看门狗
+        FEED_WDOG();
+        if (Transport_Poll(&cmd)==BOOT_OK)
+        {
+            last_cmd_tick = HAL_GetTick(); 
+            OTA_Core_HandleCommand(&cmd);
+        }
+        if ((HAL_GetTick() - last_cmd_tick) > OTA_INACTIVITY_MS)
+        {
+            printf("OTA timeout. No command for 30s. Rebooting...\r\n");
+            HAL_Delay(100);
+            NVIC_SystemReset();
+        }
     }
 }
 

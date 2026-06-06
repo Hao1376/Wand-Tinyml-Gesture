@@ -1,5 +1,5 @@
 #include "ota_trigger.h"
-
+uint32_t boot_magic_data[1]  __attribute__((section(".boot_magic")));
 
 extern UART_HandleTypeDef huart1;
 extern UART_HandleTypeDef huart2;
@@ -11,7 +11,7 @@ uint8_t uart_rx_buf[4];
  */
 void Boot_Trigger_EnterBootloader(void)
 {
-  *BOOT_REQUEST_ADDR = BOOT_REQUEST_MAGIC;
+  boot_magic_data[0] = BOOT_REQUEST_MAGIC;
 
   __DSB();
   __ISB();
@@ -20,7 +20,7 @@ void Boot_Trigger_EnterBootloader(void)
   __DSB();
   __ISB();
 
-  NVIC_SystemReset(); // 推荐用CMSIS版本
+  NVIC_SystemReset(); 
 }
 
 /**

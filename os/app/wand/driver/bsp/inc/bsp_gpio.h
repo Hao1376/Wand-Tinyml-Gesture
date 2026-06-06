@@ -18,7 +18,8 @@ typedef enum {
   BSP_GPIO_MODE_IT_FALLING, // 中断下降沿
   BSP_GPIO_MODE_IT_BOTH,    // 中断双边沿
   BSP_GPIO_MODE_ANALOG,      // 模拟输入
-  BSP_GPIO_MODE_AF_OD         //复用开漏
+  BSP_GPIO_MODE_AF_PP,       // 复用推挽
+  BSP_GPIO_MODE_AF_OD         // 复用开漏
 } BSP_GPIO_Mode_t;
 
 // GPIO 方向枚举

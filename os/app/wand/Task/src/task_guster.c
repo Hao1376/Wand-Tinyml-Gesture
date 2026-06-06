@@ -1,10 +1,10 @@
 #include "AI_process.h"
 #include "bsp_key.h"
 #include "ekf_imu.h"
+#include "oled_driver.h"
 #include "plat_led.h"
 #include "task_defines.h"
-#include <stdio.h>
-#include <string.h>
+
 
 /* 滑动窗口缓冲区 */
 static GestureFrame s_window[GESTURE_WINDOW_SIZE];
@@ -33,8 +33,9 @@ void GestureTask(void *pvParameters) {
   GestureResult result;
 
   for (;;) {
-    // 非阻塞检查按键（或者用 pdMS_TO_TICKS(10) 稍微等一下）
-    if (xQueueReceive(xQueue_Key, &key_event, pdMS_TO_TICKS(10)) == pdTRUE) {
+    /* 非采集时永久等待按键信号，让 Idle 任务能跑满 15s 进 STOP；
+     * 采集期间不依赖此信号，靠 vTaskDelay(10ms) 控制节奏 */
+    if (xQueueReceive(xQueue_Key, &key_event, s_is_collecting ? pdMS_TO_TICKS(10) : portMAX_DELAY) == pdTRUE) {
       
       // 只响应短按，且当前没有在采集数据（防止重复触发）
       if (key_event == KEY_EVENT_SHORT_PRESS ) {
@@ -42,7 +43,7 @@ void GestureTask(void *pvParameters) {
         // --- 准备阶段 ---
         s_is_collecting = true; // 标记开始采集
         s_frame_count = 0;      // 确保从头开始
-        
+        OLED_Clear();
         // 设置 LED，不用每次循环都发队列
         led_mode = LED_FAST; 
         xQueueSend(xQueue_Led, &led_mode, 0);
@@ -105,12 +106,15 @@ inline void Guster(GestureResult result) {
   switch (result.label) {
   case GESTURE_CIRCLE:
     LOG_I("Circle detected");
+    OLED_ShowString_(0, 0, "Circle");
     break;
   case GESTURE_NO_MOTION:
     LOG_I("No motion detected");
+    OLED_ShowString_(0, 0, "No motion");
     break;
   case GESTURE_SQA:
     LOG_I("SQA detected");
+    OLED_ShowString_(0, 0, "SQA");
     break;
   default:
     break;

@@ -9,7 +9,8 @@ CompileFlags:
     - "-mthumb"
 
     # ---- 语言标准 ----
-    - "-std=c++14" # C 文件用 C11
+    - "-std=c11"
+    - "-std=c++14"
     - "-xc++" # 让 clangd 也识别 C++ (.cc) — ★ 新增
 
     # ---- 公共宏定义 ----
@@ -27,6 +28,10 @@ CompileFlags:
     # ==================== HAL 库 ====================
     - "-IC:/Users/shark/Desktop/Project/Driver/Hal/Inc"
     - "-IC:/Users/shark/Desktop/Project/Driver/Hal/Inc/Legacy"
+
+    # ==================== FATFS 库 ====================
+    - "-IC:/Users/shark/Desktop/Project/Driver/FatFs/inc"
+    - "-IC:/Users/shark/Desktop/Project/Driver/FatFs/src"
 
     # ==================== CMSIS ====================
     - "-IC:/Users/shark/Desktop/Project/Driver/Hal/CMSIS/Device/ST/STM32F4xx/Include"
@@ -70,7 +75,7 @@ CompileFlags:
     - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/signal/src"
     - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/signal/src/kiss_fft_wrappers"
     - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/signal/micro/kernels"
-    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/schema"   # ★ 新增这行！
+    - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/tensorflow/lite/schema" # ★ 新增这行！
     # -- 第三方依赖 --
     - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party"
     - "-IC:/Users/shark/Desktop/Project/Driver/tflm_Cortex_M4/third_party/cmsis_nn/Include"
@@ -112,7 +117,8 @@ CompileFlags:
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/mpu6050/src" # ★ 新增
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/oled/inc"
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/oled/src" # ★ 新增
-    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/SPI" # ★ 新增
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/SPI_Flash/inc"
+    - "-IC:/Users/shark/Desktop/Project/os/app/wand/device/SPI_Flash/src"
 
     # -- Algorithm 算法层 --
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/algorithm/inc"
@@ -130,11 +136,23 @@ CompileFlags:
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/Task/inc"
     - "-IC:/Users/shark/Desktop/Project/os/app/wand/Task/src" # ★ 新增
 
+    # ==================== Error_main ====================
+    - "-IC:/Users/shark/Desktop/Project/Error_main/board_config"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Hal_Config/Inc"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Hal_Config/Src"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Device/boot_flash/inc"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Device/boot_flash/src"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Core"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Device/oled/inc"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Device/oled/src"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Device/key/inc"
+    - "-IC:/Users/shark/Desktop/Project/Error_main/Device/key/src"
     # ==================== FreeRTOS ====================
     - "-IC:/Users/shark/Desktop/Project/os/rtos/include"
 
     # ==================== SEGGER ====================
     - "-IC:/Users/shark/Desktop/Project/os/SEGGER/inc"
+    - "-IC:/Users/shark/Desktop/Project/os/SEGGER/src"
 
     # ==================== ARM GCC 标准库 ====================
     # -- C 标准库 --

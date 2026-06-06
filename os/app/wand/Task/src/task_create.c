@@ -36,6 +36,12 @@ static void Task_create(void)
 
     debug =(DEBUG_EVENT_t) xTaskCreate(App_LedTask, "LedTask", 128, NULL, 1, &xLedTaskHandle);
     LOG_D("LedTask Create %s", debug == pdPASS ? "OK" : "ERROR");
+
+    /* Flash + FatFs 任务（栈 512 字 = 2KB，不做大量文件操作时够用） */
+    debug =(DEBUG_EVENT_t) xTaskCreate(App_FlashTask, "FlashTask", 512, NULL, 1, NULL);
+    LOG_D("FlashTask Create %s", debug == pdPASS ? "OK" : "ERROR");
+
+    __disable_irq();
 }
 
 
@@ -45,6 +51,7 @@ static void Queue_Create(void)
     LOG_D("xQueue_Led Create %s", (xQueue_Led != NULL) ? "OK" : "ERROR");
     xQueue_Key = xQueueCreate(5, sizeof(uint8_t));
     LOG_D("xQueue_Key Create %s", (xQueue_Key != NULL) ? "OK" : "ERROR");
+
 }
 
 
@@ -65,5 +72,4 @@ void RTOS_Init(void)
     Semaphore_Create();
     Task_create();
 }
-
 
